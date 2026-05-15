@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: testprogramacion-notifications
+
+notifications:
+  events:
+    resource: classpath:notification_events.json
+  delivery:
+    run-on-startup: false
+  retry:
+    max-retries: 3
+    initial-backoff: 1s
+  webhooks:
+    clients:
+      CLIENT001: "https://httpbin.org/post"
+      CLIENT002: "https://httpbin.org/post"
+      CLIENT003: "https://httpbin.org/post"
+  subscriptions:
+    clients:
+      CLIENT001:
+        - "*"
+      CLIENT002:
+        - "*"
+      CLIENT003:
+        - "*"
+
+logging:
+  level:
+    notifications.delivery: INFO

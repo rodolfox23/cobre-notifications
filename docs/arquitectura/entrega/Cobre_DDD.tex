@@ -1,0 +1,586 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.8cm,right=2.8cm]{geometry}
+\usepackage{graphicx,float,caption,parskip,booktabs,tabularx,array,xcolor,mdframed,hyperref,enumitem,titlesec,titletoc,fancyhdr,listings}
+\usepackage[protrusion=true,expansion=false]{microtype}
+
+\definecolor{cobrebluedark}{HTML}{1F4E79}
+\definecolor{cobreblue}{HTML}{2E75B6}
+\definecolor{coblegray}{HTML}{F2F2F2}
+\definecolor{cobrelightbg}{HTML}{EBF3FB}
+\definecolor{lstbg}{gray}{0.96}
+
+\hypersetup{colorlinks=true,linkcolor=cobrebluedark,urlcolor=cobreblue,
+  pdftitle={Notification Delivery System - DDD}}
+
+\titleformat{\chapter}[block]{\color{cobrebluedark}\Large\bfseries}{\thechapter.}{0.5em}{}
+  [\vspace{2pt}{\color{cobreblue}\titlerule[1.5pt]}]
+\titlespacing*{\chapter}{0pt}{8pt}{14pt}
+\titleformat{\section}[block]{\color{cobreblue}\large\bfseries}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}[block]{\color{cobrebluedark}\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{cobreblue}\textbf{Notification Delivery System}}
+\fancyhead[R]{\small\color{gray}Domain-Driven Design}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+\captionsetup{font=small,labelfont={bf,color=cobrebluedark},labelsep=period}
+\setlist[itemize]{itemsep=2pt,parsep=0pt,topsep=4pt,label={\color{cobreblue}$\bullet$}}
+\setlist[enumerate]{itemsep=3pt,parsep=0pt,topsep=4pt}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newmdenv[linewidth=0.6pt,linecolor=gray,backgroundcolor=coblegray,
+  innerleftmargin=10pt,innerrightmargin=10pt,innertopmargin=8pt,
+  innerbottommargin=8pt,skipabove=8pt,skipbelow=8pt]{notebox}
+\newmdenv[linewidth=1pt,linecolor=cobreblue,backgroundcolor=cobrelightbg,
+  innerleftmargin=10pt,innerrightmargin=10pt,innertopmargin=8pt,
+  innerbottommargin=8pt,skipabove=8pt,skipbelow=8pt]{infobox}
+
+\lstset{backgroundcolor=\color{lstbg},basicstyle=\small\ttfamily,
+  breaklines=true,frame=leftline,framerule=1pt,rulecolor=\color{gray!50},
+  xleftmargin=10pt,aboveskip=6pt,belowskip=6pt,keepspaces=true}
+
+\raggedbottom\hbadness=10000\hfuzz=6pt\tolerance=2000\emergencystretch=20pt
+
+% ═══════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}\centering
+\vspace*{3cm}
+{\scshape\large Cobre}\\[0.3cm]
+{\scshape\normalsize Documentaci\'on T\'ecnica}
+\vspace{1.2cm}
+\rule{\linewidth}{0.5pt}
+\vspace{0.8cm}
+{\Huge\bfseries Domain-Driven Design}\\[0.4cm]
+{\large\itshape Notification Delivery System}
+\vspace{0.8cm}
+\rule{\linewidth}{0.5pt}
+\vspace{2cm}
+\begin{tabular}{ll}
+  Versi\'on:       & 1.1 \\[3pt]
+  Fecha:           & Mayo 2026 \\[3pt]
+  Lenguaje:        & Java 21 $\cdot$ Spring Boot 4.0.6 \\[3pt]
+  Arquitectura:    & Hexagonal --- Ports \& Adapters \\[3pt]
+  Clasificaci\'on: & Confidencial \\
+\end{tabular}
+\vfill
+\rule{0.6\linewidth}{0.4pt}\\[0.4cm]
+{\small Preparado para presentaci\'on ante panel t\'ecnico --- v1.1}
+\end{titlepage}
+
+\tableofcontents\clearpage
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Introducci\'on y Contexto}
+
+\section{Prop\'osito del Documento}
+
+Este documento describe el modelo de dominio del sistema de entrega de
+notificaciones de Cobre siguiendo los principios de \textit{Domain-Driven
+Design} (DDD). Se identifican el lenguaje ubicuo, los \textit{bounded
+contexts}, las entidades, objetos de valor, agregados, eventos de dominio
+y los servicios de aplicaci\'on correspondientes.
+
+\section{Visi\'on del Dominio}
+
+El dominio central del sistema es la \textbf{entrega confiable de
+notificaciones transaccionales} a clientes externos. Cada evento generado
+por la plataforma Cobre debe ser entregado exactamente al cliente que lo
+origin\'o, mediante un webhook configurado, con trazabilidad completa del
+resultado.
+
+\begin{infobox}
+\textbf{Problema de negocio central:} Los clientes de Cobre necesitan ser
+notificados en tiempo casi real sobre eventos en sus cuentas (pagos, retiros,
+dep\'ositos, reembolsos) a trav\'es de sus propios sistemas, sin que una
+falla en la entrega a un cliente afecte a los dem\'as.
+\end{infobox}
+
+\section{Lenguaje Ubicuo}
+
+La Tabla~\ref{tab:ubiquitous} define los t\'erminos del lenguaje ubicuo
+(\textit{ubiquitous language}) acordados entre el equipo t\'ecnico y el
+negocio.
+
+\begin{table}[H]
+\centering
+\caption{Lenguaje ubicuo del dominio}
+\label{tab:ubiquitous}
+\begin{tabularx}{\linewidth}{L{3.8cm} X}
+  \toprule
+  \textbf{T\'ermino} & \textbf{Definici\'on} \\
+  \midrule
+  Evento de notificaci\'on
+    & Registro inmutable que representa un hecho transaccional ocurrido en la
+      plataforma (pago, retiro, dep\'osito, etc.) y que debe ser entregado
+      al cliente correspondiente. \\
+  \addlinespace
+  Cliente
+    & Entidad externa identificada por \texttt{client\_id} que ha contratado
+      servicios de Cobre y tiene configurado un webhook para recibir
+      notificaciones. \\
+  \addlinespace
+  Suscripci\'on
+    & Configuraci\'on que indica que un cliente ha habilitado la recepci\'on
+      de un tipo espec\'ifico de evento de notificaci\'on. \\
+  \addlinespace
+  Webhook
+    & Endpoint HTTPS externo del cliente al que el sistema env\'ia
+      notificaciones mediante HTTP POST. \\
+  \addlinespace
+  Entrega
+    & Intento de env\'io de un evento de notificaci\'on al webhook del cliente.
+      Resulta en \texttt{COMPLETED} o \texttt{FAILED}. \\
+  \addlinespace
+  Reintento
+    & Nueva entrega autom\'atica tras un fallo, con espera creciente
+      (backoff exponencial). \\
+  \addlinespace
+  Replay
+    & Solicitud manual del cliente para re-entregar un evento en estado
+      \texttt{FAILED}. \\
+  \addlinespace
+  Estado de entrega
+    & Valor que indica el resultado final de una entrega: \texttt{COMPLETED}
+      (\'exito) o \texttt{FAILED} (todos los reintentos agotados). \\
+  \addlinespace
+  Ownership
+    & Relaci\'on de pertenencia entre un evento y su cliente. Un cliente
+      solo puede consultar o gestionar eventos propios. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Bounded Contexts}
+
+\section{Identificaci\'on de Contextos}
+
+El sistema se organiza en torno a un \textit{bounded context} principal y
+dos contextos de soporte claramente delimitados.
+
+\subsection{Bounded Context Principal: Notification Delivery}
+
+Este contexto es el n\'ucleo del sistema. Gestiona el ciclo de vida completo
+de los eventos de notificaci\'on: desde su ingesta inicial hasta la entrega
+definitiva al webhook del cliente.
+
+\textbf{Responsabilidades:}
+\begin{itemize}
+  \item Almacenar y consultar eventos de notificaci\'on por cliente.
+  \item Validar que cada cliente accede \'unicamente a sus propios eventos.
+  \item Ejecutar la entrega al webhook con estrategia de reintento.
+  \item Registrar el estado final de cada entrega.
+  \item Permitir \textit{replay} manual de eventos fallidos.
+\end{itemize}
+
+\textbf{Modelo de dominio central:} \texttt{NotificationEvent} como agregado
+ra\'iz, con \texttt{DeliveryStatus} como objeto de valor de estado.
+
+\subsection{Bounded Context de Soporte: Subscription Management}
+
+Gestiona la configuraci\'on de suscripciones de cada cliente. En la
+implementaci\'on actual se resuelve mediante configuraci\'on YAML; en
+producci\'on evolucionaria hacia un servicio independiente.
+
+\textbf{Responsabilidades:}
+\begin{itemize}
+  \item Determinar si un cliente est\'a suscrito a un tipo de evento.
+  \item Proveer la URL del webhook para cada cliente.
+\end{itemize}
+
+\textbf{Integraci\'on:} el contexto principal lo consume a trav\'es del
+puerto \texttt{SubscriptionValidationPort}.
+
+\subsection{Bounded Context de Soporte: Event Ingestion}
+
+Representa la fuente de eventos que alimenta al sistema. En la implementaci\'on
+actual es el cargador inicial desde \texttt{notification\_events.json}; en
+producci\'on ser\'ia un consumidor de cola (SQS, Kafka).
+
+\begin{table}[H]
+\centering
+\caption{Relaciones entre bounded contexts}
+\label{tab:contexts}
+\begin{tabularx}{\linewidth}{L{4cm} L{3cm} X}
+  \toprule
+  \textbf{Contexto} & \textbf{Tipo} & \textbf{Integraci\'on} \\
+  \midrule
+  Notification Delivery & Core Domain  & Agregado ra\'iz: \texttt{NotificationEvent} \\
+  Subscription Mgmt     & Supporting   & Puerto: \texttt{SubscriptionValidationPort} \\
+  Event Ingestion       & Supporting   & Puerto: \texttt{NotificationEventRepository} \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Modelo del Dominio}
+
+\section{Agregado Ra\'iz: NotificationEvent}
+
+\texttt{NotificationEvent} es el \'unico agregado del sistema. Encapsula
+todos los datos de un evento de notificaci\'on y controla las transiciones
+de estado v\'alidas.
+
+\subsection{Invariantes del Agregado}
+
+\begin{enumerate}
+  \item Un \texttt{NotificationEvent} siempre pertenece a exactamente un
+        \texttt{client\_id}.
+  \item El \texttt{eventId} es inmutable una vez creado.
+  \item Las transiciones de estado solo son v\'alidas a trav\'es del m\'etodo
+        \texttt{withStatus()}, que retorna una nueva instancia (inmutabilidad).
+  \item Solo se puede ejecutar \textit{replay} si el estado es \texttt{FAILED}.
+\end{enumerate}
+
+\subsection{Atributos}
+
+\begin{table}[H]
+\centering
+\caption{Atributos de NotificationEvent}
+\label{tab:event_attrs}
+\begin{tabularx}{\linewidth}{L{3.4cm} L{2.8cm} X}
+  \toprule
+  \textbf{Atributo} & \textbf{Tipo} & \textbf{Descripci\'on} \\
+  \midrule
+  \texttt{eventId}       & \texttt{String}        & Identificador \'unico e inmutable del evento. \\
+  \texttt{eventType}     & \texttt{String}        & Tipo de evento (p. ej. \texttt{credit\_deposit}). \\
+  \texttt{content}       & \texttt{String}        & Descripci\'on del evento en lenguaje natural. \\
+  \texttt{deliveryDate}  & \texttt{Instant}       & Fecha y hora de la entrega registrada. \\
+  \texttt{deliveryStatus}& \texttt{DeliveryStatus}& Estado actual: \texttt{COMPLETED} o \texttt{FAILED}. \\
+  \texttt{clientId}      & \texttt{String}        & Identificador del cliente propietario del evento. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Objeto de Valor: DeliveryStatus}
+
+\texttt{DeliveryStatus} es un objeto de valor (enum) que modela el estado
+final de una entrega. No tiene identidad propia; su significado est\'a
+determinado \'unicamente por su valor.
+
+\begin{itemize}
+  \item \texttt{COMPLETED} --- el webhook del cliente respondi\'o con HTTP 2xx.
+  \item \texttt{FAILED} --- todos los intentos de entrega fueron fallidos.
+\end{itemize}
+
+\begin{notebox}
+No existe un estado intermedio \texttt{PENDING} en el modelo actual porque
+la entrega es s\'incrona. En una evoluci\'on asincr\'onica se agregar\'ia
+\texttt{PENDING} como estado inicial antes de que el \textit{worker} tome
+el evento.
+\end{notebox}
+
+\section{Objeto de Valor: EventFilter}
+
+\texttt{EventFilter} transporta los criterios de consulta sin identidad
+propia. Sus campos son opcionales excepto \texttt{clientId}, que es
+obligatorio y no puede ser sobreescrito por el llamador.
+
+\begin{table}[H]
+\centering
+\caption{Atributos de EventFilter}
+\label{tab:filter_attrs}
+\begin{tabularx}{\linewidth}{L{3.2cm} L{2.6cm} X}
+  \toprule
+  \textbf{Atributo} & \textbf{Tipo} & \textbf{Descripci\'on} \\
+  \midrule
+  \texttt{clientId} & \texttt{String}        & Obligatorio. Siempre aplicado. \\
+  \texttt{status}   & \texttt{DeliveryStatus}& Opcional. Filtra por estado de entrega. \\
+  \texttt{from}     & \texttt{Instant}       & Opcional. Inicio del rango de fechas. \\
+  \texttt{to}       & \texttt{Instant}       & Opcional. Fin del rango de fechas. \\
+  \texttt{page}     & \texttt{int}           & P\'agina solicitada (base 0). \\
+  \texttt{size}     & \texttt{int}           & N\'umero de resultados por p\'agina. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Objeto de Valor: DeliveryResult}
+
+\texttt{DeliveryResult} encapsula el resultado de un intento de entrega al
+webhook. Es producido por \texttt{WebhookDeliveryPort} y consumido por
+\texttt{DeliverNotificationUseCase} para decidir el estado final del evento.
+
+\begin{table}[H]
+\centering
+\caption{Atributos de DeliveryResult}
+\label{tab:result_attrs}
+\begin{tabularx}{\linewidth}{L{3.4cm} L{2.4cm} X}
+  \toprule
+  \textbf{Atributo} & \textbf{Tipo} & \textbf{Descripci\'on} \\
+  \midrule
+  \texttt{success}       & \texttt{boolean} & Verdadero si la respuesta fue HTTP 2xx. \\
+  \texttt{httpStatus}    & \texttt{int}     & C\'odigo HTTP recibido del webhook. \\
+  \texttt{failureReason} & \texttt{String}  & Descripci\'on del error si \texttt{success=false}. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Puertos del Dominio}
+
+Los puertos son interfaces definidas en el dominio que abstraen las
+dependencias externas. Siguen el principio de inversi\'on de dependencias:
+el dominio define el contrato, la infraestructura lo implementa.
+
+\section{Puerto de Persistencia: NotificationEventRepository}
+
+\begin{lstlisting}
+public interface NotificationEventRepository {
+    List<NotificationEvent> findByClientId(
+        String clientId, EventFilter filter);
+    Optional<NotificationEvent> findByIdAndClientId(
+        String id, String clientId);
+    void save(NotificationEvent event);
+}
+\end{lstlisting}
+
+\textbf{Implementaci\'on actual:} \texttt{InMemoryNotificationEventRepository}
+con \texttt{ConcurrentHashMap}.\\
+\textbf{Evoluci\'on productiva:} adaptador JPA/R2DBC con PostgreSQL.
+
+\section{Puerto de Entrega: WebhookDeliveryPort}
+
+\begin{lstlisting}
+public interface WebhookDeliveryPort {
+    DeliveryResult deliver(NotificationEvent event, String url);
+}
+\end{lstlisting}
+
+\textbf{Implementaci\'on actual:} \texttt{HttpWebhookDeliveryAdapter} con
+\texttt{RestClient} y backoff exponencial.\\
+\textbf{Evoluci\'on productiva:} adaptador asincr\'onico con cola SQS/Kafka.
+
+\section{Puerto de Suscripci\'on: SubscriptionValidationPort}
+
+\begin{lstlisting}
+public interface SubscriptionValidationPort {
+    boolean isSubscribed(String clientId, String eventType);
+}
+\end{lstlisting}
+
+\textbf{Implementaci\'on actual:} \texttt{InMemorySubscriptionValidationAdapter}
+leyendo \texttt{WebhookProperties} desde YAML.\\
+\textbf{Evoluci\'on productiva:} cliente REST o repositorio de suscripciones.
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Eventos de Dominio}
+
+Los eventos de dominio representan hechos que han ocurrido dentro del
+\textit{bounded context}. En la implementaci\'on actual se expresan como
+entradas de log estructurado; en producci\'on se publicar\'ian en un bus
+de eventos.
+
+\begin{table}[H]
+\centering
+\caption{Eventos de dominio del sistema}
+\label{tab:domain_events}
+\begin{tabularx}{\linewidth}{L{5.2cm} X}
+  \toprule
+  \textbf{Evento} & \textbf{Descripci\'on y datos relevantes} \\
+  \midrule
+  \texttt{NotificationDeliveryAttempted}
+    & Se intent\'o entregar un evento. Datos: \texttt{event\_id},
+      \texttt{client\_id}, \texttt{attempt\_number}, \texttt{url}. \\
+  \addlinespace
+  \texttt{NotificationDeliveryCompleted}
+    & Entrega exitosa (respuesta 2xx). Datos: \texttt{event\_id},
+      \texttt{client\_id}, \texttt{duration\_ms}, \texttt{http\_status}. \\
+  \addlinespace
+  \texttt{NotificationDeliveryFailed}
+    & Todos los reintentos agotados. Datos: \texttt{event\_id},
+      \texttt{client\_id}, \texttt{attempt\_count}, \texttt{failure\_reason}. \\
+  \addlinespace
+  \texttt{NotificationReplayRequested}
+    & Un cliente solicit\'o \textit{replay} manual. Datos: \texttt{event\_id},
+      \texttt{client\_id}, \texttt{requested\_at}. \\
+  \addlinespace
+  \texttt{NotificationReplayCompleted}
+    & El \textit{replay} fue entregado exitosamente. Datos: \texttt{event\_id},
+      \texttt{client\_id}, \texttt{duration\_ms}. \\
+  \addlinespace
+  \texttt{NotificationReplayRejected}
+    & El \textit{replay} fue rechazado por regla de negocio. Datos:
+      \texttt{event\_id}, \texttt{client\_id}, \texttt{reason}
+      (\texttt{NOT\_FAILED} o \texttt{NO\_SUBSCRIPTION}). \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{notebox}
+En producci\'on, estos eventos deber\'ian publicarse en un bus de eventos
+(p. ej. Amazon EventBridge o un t\'opico Kafka) para permitir que otros
+\textit{bounded contexts} --- como facturaci\'on, auditor\'ia o monitoreo ---
+reaccionen sin acoplarse al sistema de notificaciones.
+\end{notebox}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Servicios de Aplicaci\'on}
+
+Los servicios de aplicaci\'on (casos de uso) orquestan las reglas del
+dominio coordinando puertos y entidades, sin contener l\'ogica de negocio
+propia.
+
+\section{ListNotificationEventsUseCase}
+
+\textbf{Entrada:} \texttt{clientId} (obligatorio), \texttt{EventFilter}
+(opcional).\\
+\textbf{Salida:} \texttt{List<NotificationEvent>} paginada.
+
+\textbf{Reglas aplicadas:}
+\begin{enumerate}
+  \item Siempre filtra por \texttt{clientId}; no puede omitirse.
+  \item Aplica filtros opcionales sobre el resultado.
+  \item Retorna lista vac\'ia si no hay eventos; nunca \texttt{null}.
+\end{enumerate}
+
+\section{GetNotificationEventUseCase}
+
+\textbf{Entrada:} \texttt{id}, \texttt{clientId}.\\
+\textbf{Salida:} \texttt{NotificationEvent} o \texttt{NotificationEventNotFoundException}.
+
+\textbf{Reglas aplicadas:}
+\begin{enumerate}
+  \item Busca el evento por ID en el repositorio.
+  \item Si no existe $\rightarrow$ lanza \texttt{NotificationEventNotFoundException}.
+  \item Si existe pero \texttt{event.clientId != clientId} $\rightarrow$ lanza
+        \texttt{NotificationEventNotFoundException} (404 homog\'eneo; no revela
+        existencia).
+\end{enumerate}
+
+\section{ReplayNotificationEventUseCase}
+
+\textbf{Entrada:} \texttt{id}, \texttt{clientId}.\\
+\textbf{Salida:} \texttt{NotificationEvent} actualizado.
+
+\textbf{Reglas aplicadas:}
+\begin{enumerate}
+  \item Valida \textit{ownership} (igual que \texttt{GetNotificationEventUseCase}).
+  \item Si \texttt{status != FAILED} $\rightarrow$ lanza
+        \texttt{InvalidNotificationReplayException} (\texttt{409}).
+  \item Valida suscripci\'on activa; si no existe $\rightarrow$ \texttt{409}.
+  \item Delega en \texttt{DeliverNotificationUseCase}.
+  \item Publica evento de dominio \texttt{NotificationReplayRequested}.
+\end{enumerate}
+
+\section{DeliverNotificationUseCase}
+
+\textbf{Entrada:} \texttt{NotificationEvent}.\\
+\textbf{Salida:} \texttt{NotificationEvent} con estado actualizado.
+
+\textbf{Reglas aplicadas:}
+\begin{enumerate}
+  \item Obtiene la URL del webhook desde \texttt{WebhookProperties}.
+  \item Valida suscripci\'on activa mediante \texttt{SubscriptionValidationPort}.
+  \item Invoca \texttt{WebhookDeliveryPort.deliver()} con l\'ogica de backoff.
+  \item Actualiza el estado del evento en el repositorio seg\'un el resultado.
+  \item Publica el evento de dominio correspondiente (\texttt{Completed} o
+        \texttt{Failed}).
+\end{enumerate}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Reglas de Negocio}
+
+\section{Cat\'alogo de Reglas}
+
+\begin{table}[H]
+\centering
+\caption{Reglas de negocio del dominio}
+\label{tab:rules}
+\begin{tabularx}{\linewidth}{L{0.8cm} L{4cm} X}
+  \toprule
+  \textbf{ID} & \textbf{Nombre} & \textbf{Descripci\'on} \\
+  \midrule
+  RN-01 & Ownership obligatorio
+    & Un cliente solo puede consultar, detallar o hacer \textit{replay} de
+      eventos propios. La violaci\'on retorna \texttt{404}. \\
+  \addlinespace
+  RN-02 & Suscripci\'on requerida
+    & Solo se entrega un evento si el cliente tiene una suscripci\'on activa
+      para ese tipo de evento. \\
+  \addlinespace
+  RN-03 & Replay solo de FAILED
+    & El \textit{replay} manual est\'a restringido a eventos en estado
+      \texttt{FAILED}. Intentar \textit{replay} de \texttt{COMPLETED} retorna
+      \texttt{409 Conflict}. \\
+  \addlinespace
+  RN-04 & 404 homog\'eneo
+    & Tanto la inexistencia de un evento como el acceso a un evento ajeno
+      retornan \texttt{404}, sin revelar la existencia del recurso. \\
+  \addlinespace
+  RN-05 & Backoff exponencial
+    & Los reintentos de entrega siguen la secuencia: 1\,s, 2\,s, 4\,s.
+      M\'aximo 3 reintentos tras el intento inicial. \\
+  \addlinespace
+  RN-06 & Inmutabilidad de estado
+    & Las transiciones de estado se realizan creando una nueva instancia
+      (\texttt{withStatus()}); el estado anterior no se modifica. \\
+  \addlinespace
+  RN-07 & client\_id obligatorio
+    & Todos los endpoints requieren \texttt{client\_id}. Ausencia retorna
+      \texttt{400 Bad Request}. \\
+  \addlinespace
+  RN-08 & Fechas ISO-8601
+    & Los filtros de fecha deben estar en formato ISO-8601. Cualquier otro
+      formato retorna \texttt{400 Bad Request}. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Evoluci\'on hacia Producci\'on}
+
+\section{Limitaciones del Modelo Actual}
+
+El modelo actual es correcto en su expresi\'on del dominio, pero simplificado
+en su implementaci\'on de infraestructura:
+
+\begin{itemize}
+  \item El repositorio in-memory pierde estado al reiniciar.
+  \item No existe estado \texttt{PENDING} para entregas asincr\'onicas.
+  \item No hay historial de intentos de entrega (\texttt{delivery\_attempts}).
+  \item Los eventos de dominio se expresan solo como logs, no como mensajes
+        publicados.
+\end{itemize}
+
+\section{Evoluci\'on del Modelo de Dominio}
+
+Para producci\'on, el modelo deber\'ia extenderse con:
+
+\begin{itemize}
+  \item \textbf{Estado PENDING}: para modelar eventos tomados por un
+        \textit{worker} pero a\'un no entregados.
+  \item \textbf{DeliveryAttempt}: entidad de historial que registre cada
+        intento con su resultado, timestamp y n\'umero de intento.
+  \item \textbf{Subscription}: entidad del contexto de suscripciones,
+        persistida en base de datos y gestionable por el cliente.
+  \item \textbf{WebhookEndpoint}: objeto de valor que encapsule la URL,
+        secreto de firma y configuraci\'on de timeout por cliente.
+\end{itemize}
+
+\section{Contexto de Integraci\'on Productivo}
+
+\begin{lstlisting}
+Cobre Core Platform
+    | (genera eventos de negocio)
+    v
+Event Ingestion Context  --[cola SQS/Kafka]-->
+    |
+    v
+Notification Delivery Context
+    | (persiste en PostgreSQL)
+    | (publica eventos de dominio en EventBridge)
+    v
+Subscription Management Context
+    | (valida suscripciones desde BD)
+    v
+Webhook del Cliente  (HTTPS POST con firma HMAC)
+\end{lstlisting}
+
+\end{document}

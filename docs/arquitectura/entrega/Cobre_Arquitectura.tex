@@ -1,0 +1,833 @@
+\documentclass[11pt, a4paper, twoside]{report}
+
+% ── Encoding ──────────────────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% ── Font: classic Computer Modern (LaTeX default) ─────────────────────────
+% No helvet, no sans-serif override. Pure CM.
+
+% ── Layout ────────────────────────────────────────────────────────────────
+\usepackage[
+  a4paper,
+  top=3cm, bottom=3cm,
+  inner=3cm, outer=2.5cm,
+  headheight=14pt
+]{geometry}
+
+% ── Microtype ─────────────────────────────────────────────────────────────
+\usepackage[protrusion=true,expansion=false]{microtype}
+
+% ── Paragraph spacing ─────────────────────────────────────────────────────
+\usepackage{parskip}
+\setlength{\parskip}{6pt}
+
+% ── Graphics & floats ─────────────────────────────────────────────────────
+\usepackage{graphicx}
+\usepackage{float}
+
+% ── Tables ────────────────────────────────────────────────────────────────
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% ── Listings (monospace code blocks) ──────────────────────────────────────
+\usepackage{listings}
+\usepackage{xcolor}
+\definecolor{lstbg}{gray}{0.96}
+\definecolor{lstfg}{gray}{0.2}
+\lstset{
+  backgroundcolor=\color{lstbg},
+  basicstyle=\small\ttfamily\color{lstfg},
+  breaklines=true,
+  frame=leftline,
+  framerule=1.2pt,
+  rulecolor=\color{gray!50},
+  xleftmargin=12pt,
+  xrightmargin=6pt,
+  aboveskip=8pt,
+  belowskip=8pt,
+  keepspaces=true,
+  columns=flexible,
+  literate=
+    {\'a}{{\'{a}}}1 {\'e}{{\'{e}}}1 {\'i}{{\'{i}}}1
+    {\'o}{{\'{o}}}1 {\'u}{{\'{u}}}1 {\~n}{{\~{n}}}1
+}
+
+% ── Header / Footer ───────────────────────────────────────────────────────
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername\ \thechapter.\ #1}{}}
+
+% ── Section headings ──────────────────────────────────────────────────────
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries}
+  {\chaptername\ \thechapter}{12pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{30pt}{20pt}
+
+% ── Caption ───────────────────────────────────────────────────────────────
+\usepackage{caption}
+\captionsetup{font=small, labelfont=bf, labelsep=period}
+
+% ── Enumitem ──────────────────────────────────────────────────────────────
+\usepackage{enumitem}
+\setlist[itemize]{itemsep=2pt, parsep=0pt, topsep=4pt}
+
+% ── Hyperref ──────────────────────────────────────────────────────────────
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=black,
+  citecolor=black,
+  pdftitle={Notification Delivery System --- Documento de Arquitectura},
+  pdfauthor={Cobre},
+}
+
+% ── mdframed for note boxes ───────────────────────────────────────────────
+\usepackage{mdframed}
+\newmdenv[
+  linewidth=0.6pt,
+  linecolor=gray,
+  backgroundcolor=gray!7,
+  innerleftmargin=10pt,
+  innerrightmargin=10pt,
+  innertopmargin=8pt,
+  innerbottommargin=8pt,
+  skipabove=8pt,
+  skipbelow=8pt,
+]{notebox}
+
+% ── Helpers ───────────────────────────────────────────────────────────────
+\newcommand{\archfig}[3]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{#1}
+    \caption{#2}
+    \label{fig:#3}
+  \end{figure}%
+}
+
+% ─────────────────────────────────────────────────────────────────────────
+\begin{document}
+\raggedbottom
+\hbadness=10000
+\hfuzz=6pt
+\tolerance=2000
+\emergencystretch=20pt
+
+% ── Title page ────────────────────────────────────────────────────────────
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\vspace*{3cm}
+
+{\scshape\large Cobre}\\[0.3cm]
+{\scshape\normalsize Documento de Arquitectura T\'ecnica}
+
+\vspace{1.2cm}
+\rule{\linewidth}{0.5pt}
+\vspace{0.8cm}
+
+{\Huge\bfseries Notification Delivery System}
+
+\vspace{0.4cm}
+{\large\itshape Sistema de Entrega de Notificaciones y API Self-Service}
+
+\vspace{0.8cm}
+\rule{\linewidth}{0.5pt}
+
+\vspace{2cm}
+
+\begin{tabular}{ll}
+  Versi\'on:         & 1.1 \\[3pt]
+  Fecha:             & Mayo 2026 \\[3pt]
+  Lenguaje:          & Java 21 (Temurin 21 JRE) \\[3pt]
+  Framework:         & Spring Boot 4.0.6 (Spring Framework 7) \\[3pt]
+  Build:             & Gradle 8.14+ \\[3pt]
+  Arquitectura:      & Hexagonal --- Ports \& Adapters \\[3pt]
+  Clasificaci\'on:   & Confidencial \\
+\end{tabular}
+
+\vfill
+
+\rule{0.6\linewidth}{0.4pt}\\[0.4cm]
+{\small Preparado para presentaci\'on ante panel t\'ecnico --- v1.1}
+
+\end{titlepage}
+
+% ── Table of contents ─────────────────────────────────────────────────────
+\tableofcontents
+\clearpage
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Objetivos y Alcance}
+
+\section{Objetivo}
+
+El presente documento describe el dise\~no de una soluci\'on para la entrega de
+notificaciones transaccionales generadas por Cobre hacia clientes externos
+mediante webhooks HTTPS, junto con una API \textit{self-service} que permite
+consultar eventos y reenviar notificaciones fallidas.
+
+La implementaci\'on se basa en los siguientes componentes y decisiones
+tecnol\'ogicas:
+
+\begin{itemize}
+  \item Java 21 y Spring Boot 4.0.6 (Spring Framework 7) como plataforma de ejecuci\'on;
+        imagen Docker basada en Temurin 21 JRE.
+  \item Arquitectura hexagonal con separaci\'on expl\'icita en tres capas:
+        \texttt{domain}, \texttt{application} e \texttt{infra\-struc\-ture}.
+  \item Fuente inicial de datos: \texttt{notification\_events.json}, cargada
+        desde el classpath al arranque de la aplicaci\'on.
+  \item Repositorio \textit{in-memory} thread-safe implementado con
+        \texttt{ConcurrentHashMap}.
+  \item Configuraci\'on YAML para webhooks por cliente, par\'ametros de
+        reintento y suscripciones.
+  \item Cliente HTTP basado en \texttt{RestClient} con backoff exponencial
+        manual.
+  \item Logs operativos centralizados en el logger
+        \texttt{notifications.delivery}.
+  \item Manejo homog\'eneo de \texttt{404 Not Found} para eventos inexistentes
+        o que no pertenecen al cliente solicitante.
+\end{itemize}
+
+\section{Alcance}
+
+El sistema cubre los siguientes flujos y capacidades:
+
+\begin{itemize}
+  \item Carga inicial de eventos desde \texttt{notification\_events.json}.
+  \item Consulta de eventos por cliente con filtros opcionales por
+        \texttt{delivery\_status} y rango de fechas sobre el campo
+        \texttt{delivery\_date}.
+  \item Paginaci\'on mediante par\'ametros \texttt{page} y \texttt{size}.
+  \item Consulta de detalle por \texttt{notification\_event\_id}.
+  \item Replay de notificaciones en estado \texttt{FAILED}.
+  \item Validaci\'on de \textit{ownership} por \texttt{client\_id} en todos
+        los endpoints.
+  \item Validaci\'on de suscripci\'on activa antes de cada entrega.
+  \item Env\'io HTTPS POST al webhook configurado para el cliente.
+  \item Reintentos con backoff exponencial (1\,s, 2\,s, 4\,s).
+  \item Actualizaci\'on del estado final de entrega en el repositorio.
+\end{itemize}
+
+\section{Fuera del Alcance}
+
+Las siguientes capacidades quedan fuera del presente ejercicio y representan
+la evoluci\'on natural hacia un entorno productivo:
+
+\begin{itemize}
+  \item Persistencia en base de datos relacional o documental.
+  \item Autenticaci\'on y autorizaci\'on real (OAuth 2.0, JWT, API keys).
+  \item Colas de mensajes productivas (Amazon SQS, Apache Kafka, RabbitMQ).
+  \item \textit{Dead Letter Queue} real y patr\'on \textit{Outbox} transaccional.
+  \item M\'etricas con Micrometer y Prometheus.
+  \item Tracing distribuido y \textit{rate limiting} productivo.
+\end{itemize}
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Vista de Contexto}
+
+\section{Actores Principales}
+
+La Tabla~\ref{tab:actores} describe los actores que interact\'uan con el
+sistema.
+
+\begin{table}[H]
+\centering
+\caption{Actores del sistema}
+\label{tab:actores}
+\begin{tabularx}{\linewidth}{L{4.8cm} X}
+  \toprule
+  \textbf{Actor} & \textbf{Responsabilidad} \\
+  \midrule
+  Cliente HTTP
+    & Consume la API \textit{self-service} para consultar eventos y
+      solicitar \textit{replay}. \\
+  \addlinespace
+  Notification Service
+    & Expone la API REST, valida \textit{ownership}, valida suscripci\'on
+      y entrega webhooks. \\
+  \addlinespace
+  Webhook del cliente
+    & Endpoint HTTPS externo configurado para recibir notificaciones. \\
+  \addlinespace
+  \texttt{notification\_events.json}
+    & Fuente inicial de eventos cargada al iniciar la aplicaci\'on. \\
+  \addlinespace
+  Configuraci\'on YAML
+    & Define webhooks por cliente, suscripciones y par\'ametros de
+      reintento. \\
+  \addlinespace
+  Equipo de Monitoreo
+    & Revisa logs y se\~nales operativas para detectar desviaciones. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Diagrama de Contexto --- C4 Nivel 1}
+
+La Figura~\ref{fig:c4context} muestra el diagrama de contexto del sistema
+siguiendo la notaci\'on C4 en su primer nivel de abstracci\'on.
+
+\archfig{diagram_c4_context.png}%
+  {C4 Nivel 1 --- Diagrama de Contexto del sistema}%
+  {c4context}
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Vista de Contenedores y Componentes}
+
+La soluci\'on sigue la arquitectura hexagonal (\textit{Ports \& Adapters}).
+El dominio y los casos de uso son completamente independientes de los detalles
+de infraestructura: no conocen \texttt{RestClient}, controladores Spring,
+JSON ni mecanismos de almacenamiento.
+
+\section{Diagrama de Contenedores --- C4 Nivel 2}
+
+\archfig{diagram_c4_containers.png}%
+  {C4 Nivel 2 --- Diagrama de Contenedores}%
+  {c4containers}
+
+\section{Diagrama de Componentes --- C4 Nivel 3}
+
+\archfig{diagram_c4_components.png}%
+  {C4 Nivel 3 --- Diagrama de Componentes por capa}%
+  {c4components}
+
+\section{Arquitectura Hexagonal}
+
+\archfig{diagram_hexagonal.png}%
+  {Arquitectura Hexagonal: \textit{Driving} y \textit{Driven Adapters}}%
+  {hexagonal}
+
+\section{Estructura de Paquetes}
+
+\begin{lstlisting}
+com.testprogramacion.notifications
++-- domain
+|   +-- NotificationEvent.java
+|   +-- DeliveryStatus.java
+|   +-- NotificationEventRepository.java       (port)
+|   +-- WebhookDeliveryPort.java               (port)
+|   +-- SubscriptionValidationPort.java        (port)
++-- application
+|   +-- ListNotificationEventsUseCase.java
+|   +-- GetNotificationEventUseCase.java
+|   +-- ReplayNotificationEventUseCase.java
+|   +-- DeliverNotificationUseCase.java
++-- infrastructure
+    +-- NotificationEventController.java
+    +-- GlobalExceptionHandler.java
+    +-- InMemoryNotificationEventRepository.java
+    +-- JsonNotificationEventLoader.java
+    +-- HttpWebhookDeliveryAdapter.java
+    +-- InMemorySubscriptionValidationAdapter.java
+    +-- WebhookProperties.java
+    +-- RetryProperties.java
+\end{lstlisting}
+
+\section{Componentes por Capa}
+
+{\small\sloppy
+\begin{table}[H]
+\centering
+\caption{Componentes por capa --- Domain}
+\label{tab:componentes}
+\begin{tabularx}{\linewidth}{>{}p{5.2cm} X}
+  \toprule
+  \textbf{Componente} & \textbf{Responsabilidad} \\
+  \midrule
+  \texttt{NotificationEvent}            & Entidad principal del sistema. \\
+  \texttt{DeliveryStatus}               & Enum: \texttt{COMPLETED} / \texttt{FAILED}. \\
+  \texttt{Notification\-Event\-Repository}  & Puerto de persistencia (interface). \\
+  \texttt{Webhook\-Delivery\-Port}          & Puerto de env\'io HTTP (interface). \\
+  \texttt{Subscription\-Validation\-Port}   & Puerto de validaci\'on de suscripci\'on (interface). \\
+  \bottomrule
+\end{tabularx}
+\end{table}}
+
+{\small\sloppy
+\begin{table}[H]
+\centering
+\caption{Componentes por capa --- Application}
+\begin{tabularx}{\linewidth}{>{}p{5.2cm} X}
+  \toprule
+  \textbf{Componente} & \textbf{Responsabilidad} \\
+  \midrule
+  \texttt{List\-Notification\-Events\-UseCase}  & Filtra, pagina y valida \textit{ownership}. \\
+  \texttt{Get\-Notification\-Event\-UseCase}    & Busca por ID con \texttt{404} homog\'eneo. \\
+  \texttt{Replay\-Notification\-Event\-UseCase} & Valida estado \texttt{FAILED} y ejecuta delivery. \\
+  \texttt{Deliver\-Notification\-UseCase}     & Coordina validaci\'on y env\'io. \\
+  \bottomrule
+\end{tabularx}
+\end{table}}
+
+{\small\sloppy
+\begin{table}[H]
+\centering
+\caption{Componentes por capa --- Infrastructure}
+\begin{tabularx}{\linewidth}{>{}p{5.2cm} X}
+  \toprule
+  \textbf{Componente} & \textbf{Responsabilidad} \\
+  \midrule
+  \texttt{Notification\-Event\-Controller}    & Adaptador REST de entrada. \\
+  \texttt{InMemory\-Notification\-Event\-Repo}  & Almacenamiento \texttt{ConcurrentHashMap} thread-safe. \\
+  \texttt{Http\-Webhook\-Delivery\-Adapter}     & \texttt{RestClient} con backoff exponencial. \\
+  \texttt{InMemory\-Subscription\-Adapter}    & Validaci\'on de suscripciones desde YAML. \\
+  \texttt{Json\-Notification\-Event\-Loader}    & Bootstrap de datos al arranque. \\
+  \texttt{GlobalExceptionHandler}         & Respuestas de error controladas. \\
+  \bottomrule
+\end{tabularx}
+\end{table}}
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Flujos Clave}
+
+\section{Consulta de Eventos}
+
+\textbf{Endpoint:} \texttt{GET /notification\_events}
+
+El flujo procede de la siguiente manera:
+
+\begin{enumerate}[itemsep=3pt]
+  \item El cliente invoca el endpoint con el par\'ametro \texttt{client\_id}.
+  \item El controlador valida los par\'ametros de entrada.
+  \item El caso de uso consulta el repositorio, aplicando siempre el filtro
+        por \texttt{client\_id}.
+  \item De forma opcional, se aplican filtros por \texttt{delivery\_status},
+        \texttt{from} y \texttt{to} sobre el campo \texttt{delivery\_date}.
+  \item Se aplica paginaci\'on mediante \texttt{page} y \texttt{size}.
+\end{enumerate}
+
+\textbf{Reglas de negocio:} \texttt{client\_id} es obligatorio; ning\'un
+evento de otro cliente puede aparecer en la respuesta; \texttt{delivery\_status}
+debe corresponder a un valor v\'alido del enum; fechas con formato inv\'alido
+retornan \texttt{400 Bad Request}.
+
+\section{Consulta de Evento por ID}
+
+\textbf{Endpoint:} \texttt{GET /notification\_events/\{notification\_event\_id\}}
+
+\begin{enumerate}[itemsep=3pt]
+  \item El caso de uso busca el evento por su identificador.
+  \item Si el evento no existe o pertenece a otro cliente, retorna
+        \texttt{404 Not Found}.
+  \item Si el evento pertenece al cliente solicitante, retorna el detalle
+        completo.
+\end{enumerate}
+
+\begin{notebox}
+\textbf{Decisi\'on de dise\~no.} Se utiliza \texttt{404 Not Found} tanto para
+eventos inexistentes como para eventos que pertenecen a otro cliente. Esta
+elecci\'on evita revelar la existencia de recursos ajenos y reduce el riesgo
+de enumeraci\'on por parte de clientes maliciosos. Un c\'odigo \texttt{403}
+confirmar\'ia la existencia del recurso.
+\end{notebox}
+
+\section{Flujo de Webhook Delivery con Reintento}
+
+La Figura~\ref{fig:flowwebhook} describe el flujo completo de entrega de una
+notificaci\'on v\'ia webhook, incluyendo la estrategia de reintento.
+
+\archfig{diagram_flow_webhook.png}%
+  {Flujo de Webhook Delivery con Backoff Exponencial}%
+  {flowwebhook}
+
+La estrategia de reintento es manual y sincr\'onica: tras el intento inicial,
+se esperan 1\,s, 2\,s y 4\,s antes de los siguientes reintentos. Si todos los
+intentos fallan, el evento se marca como \texttt{FAILED}. Esta decisi\'on es
+simple y defendible para el alcance del \textit{case}; en producci\'on se
+recomienda mover el flujo a \textit{workers} asincr\'onicos con cola.
+
+\section{Flujo de Replay}
+
+\textbf{Endpoint:} \texttt{POST /notification\_events/\{notification\_event\_id\}/replay}
+
+\archfig{diagram_flow_replay.png}%
+  {Flujo de Replay de Notificaci\'on Fallida}%
+  {flowreplay}
+
+\textbf{Reglas:}
+
+\begin{itemize}
+  \item Solo se permite \textit{replay} de eventos en estado \texttt{FAILED}.
+        Eventos \texttt{COMPLETED} retornan \texttt{409 Conflict}.
+  \item Se requiere suscripci\'on activa para ejecutar el \textit{replay}.
+  \item El acceso est\'a restringido por \texttt{client\_id}; eventos de otro
+        cliente retornan \texttt{404}.
+  \item Toda operaci\'on de \textit{replay} queda registrada en el logger
+        operativo.
+\end{itemize}
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Escalabilidad}
+
+\section{Limitaciones del Dise\~no Actual}
+
+La implementaci\'on actual opera con un repositorio \textit{in-memory} y
+entrega sincr\'onica directa. Este modelo es adecuado para el \textit{case},
+pero no escala para entornos productivos con alto volumen de eventos o
+m\'ultiples instancias del servicio.
+
+\section{Evoluci\'on hacia Producci\'on}
+
+La evoluci\'on recomendada desacopla la generaci\'on de eventos de su
+entrega mediante una cola de mensajes:
+
+\begin{lstlisting}
+Event Producer
+    |
+    v
+Outbox / Event Store  (escritura transaccional)
+    |
+    v
+Queue / Topic  (SQS - Kafka - RabbitMQ - Pub/Sub)
+    |
+    v
+Notification Workers  (escalado horizontal por cliente)
+    |
+    v
+Webhook del Cliente
+\end{lstlisting}
+
+\section{Beneficios del Desacoplamiento}
+
+\begin{itemize}
+  \item Absorber picos de tr\'afico sin afectar la API REST.
+  \item Escalar \textit{workers} horizontalmente seg\'un el volumen de eventos.
+  \item Aislar clientes con webhooks lentos o fallidos.
+  \item Gestionar reintentos sin bloquear \textit{threads} de la API.
+  \item Particionado por \texttt{client\_id} para orden relativo y aislamiento.
+\end{itemize}
+
+\section{Patr\'on Outbox}
+
+El patr\'on \textit{Outbox} garantiza consistencia transaccional entre la
+creaci\'on del evento de negocio y la notificaci\'on pendiente de entrega.
+Reduce el riesgo de p\'erdida de notificaciones ante fallos entre la
+generaci\'on del evento y su publicaci\'on en la cola.
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Resiliencia}
+
+\section{Timeouts}
+
+El cliente HTTP debe configurar \textit{connection timeout}, \textit{read
+timeout} y tiempo m\'aximo total por intento de entrega. Sin l\'imites
+de tiempo, un webhook lento puede agotar los \textit{threads} del servicio.
+En producci\'on se complementa con un \textit{circuit breaker} por cliente.
+
+\section{Idempotencia}
+
+Los webhooks deben soportar idempotencia en la recepci\'on. El campo
+\texttt{event\_id} puede funcionar como clave idempotente del lado del
+cliente, dado que un reintento puede ocurrir incluso cuando el cliente
+proces\'o correctamente el evento pero la respuesta HTTP no fue recibida.
+
+\section{Dead Letter Queue}
+
+Tras agotar todos los reintentos, una DLQ permite preservar los eventos no
+entregados para an\'alisis posterior, reprocesamiento manual y generaci\'on
+de alertas operativas. En el presente \textit{case}, el equivalente
+simplificado es marcar el evento como \texttt{FAILED}.
+
+\section{Degradaci\'on ante Ca\'ida del Webhook}
+
+Un webhook ca\'ido no debe propagar su fallo hacia otros clientes ni hacia la
+API REST. El evento termina como \texttt{FAILED} con evidencia en el logger
+y queda disponible para \textit{replay} posterior.
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Observabilidad}
+
+\section{Logger Operativo}
+
+El sistema registra eventos en el logger \texttt{notifications.delivery}.
+La Tabla~\ref{tab:logs} detalla los eventos observables y su prop\'osito.
+
+\begin{table}[H]
+\centering
+\caption{Eventos registrados en el logger operativo}
+\label{tab:logs}
+\begin{tabularx}{\linewidth}{L{5.6cm} X}
+  \toprule
+  \textbf{Evento} & \textbf{Descripci\'on} \\
+  \midrule
+  \texttt{delivery\_attempt\_started}  & Inicio de intento de entrega. \\
+  \texttt{delivery\_attempt\_failed}   & Fallo en un intento espec\'ifico. \\
+  \texttt{delivery\_completed}         & Entrega exitosa (respuesta 2xx). \\
+  \texttt{delivery\_failed}            & Todos los reintentos agotados. \\
+  \texttt{replay\_requested}           & Inicio de un \textit{replay} manual. \\
+  \texttt{replay\_completed}           & \textit{Replay} entregado exitosamente. \\
+  \texttt{replay\_rejected}            & \textit{Replay} rechazado (estado no \texttt{FAILED} o sin suscripci\'on). \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Campos de Diagn\'ostico}
+
+Cada entrada de log debe incluir los campos de la Tabla~\ref{tab:campos}.
+
+\begin{table}[H]
+\centering
+\caption{Campos recomendados en las entradas de log}
+\label{tab:campos}
+\begin{tabularx}{\linewidth}{L{3.4cm} X}
+  \toprule
+  \textbf{Campo} & \textbf{Prop\'osito} \\
+  \midrule
+  \texttt{event\_id}       & Identificar la notificaci\'on. \\
+  \texttt{client\_id}      & Analizar impacto por cliente. \\
+  \texttt{attempt\_number} & Seguimiento del comportamiento de reintentos. \\
+  \texttt{delivery\_status}& Estado final del evento. \\
+  \texttt{failure\_reason} & Diagn\'ostico de fallos. \\
+  \texttt{duration\_ms}    & Detecci\'on de latencia en webhooks. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{notebox}
+No deben registrarse datos sensibles del cliente ni \textit{payloads}
+completos en los logs de entrega.
+\end{notebox}
+
+\section{Evoluci\'on Productiva}
+
+Para un entorno productivo se recomienda incorporar:
+
+\begin{itemize}
+  \item Micrometer con exportaci\'on a Prometheus y visualizaci\'on en Grafana.
+  \item Alertas por tasa de fallos y latencia de webhook.
+  \item Tracing distribuido con \textit{Correlation ID}.
+  \item M\'etricas de entrega: \texttt{success.count},
+        \texttt{failure.count}, \texttt{retry.count}, \texttt{latency}
+        (todas bajo el prefijo \texttt{notifications.delivery}).
+  \item Incidencias por cliente: \texttt{notifications.failed.by\_client}.
+\end{itemize}
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Seguridad --- OWASP Top 10}
+
+La API est\'a expuesta p\'ublicamente en internet. A continuaci\'on se
+identifican y mitigan las vulnerabilidades OWASP m\'as relevantes para este
+sistema.
+
+\section{Broken Access Control (A01)}
+
+\textbf{Riesgo.} Un cliente podr\'ia manipular \texttt{client\_id} o
+\texttt{notification\_event\_id} para consultar o reenviar eventos ajenos.
+
+\textbf{Mitigaciones:}
+\begin{itemize}
+  \item Validar \textit{ownership} en todos los endpoints sin excepci\'on.
+  \item Aplicar filtro por \texttt{client\_id} en todas las consultas al
+        repositorio.
+  \item Responder \texttt{404} para eventos de otro cliente, sin revelar
+        su existencia.
+  \item En producci\'on: sustituir \texttt{client\_id} como par\'ametro de
+        consulta por identidad autenticada v\'ia OAuth 2.0, JWT o API keys.
+\end{itemize}
+
+\section{Injection (A03)}
+
+\textbf{Riesgo.} Par\'ametros como \texttt{delivery\_status}, fechas o
+\texttt{client\_id} pueden ser manipulados para provocar comportamientos
+inesperados.
+
+\textbf{Mitigaciones:}
+\begin{itemize}
+  \item Validar \texttt{delivery\_status} contra un enum expl\'icito.
+  \item Validar fechas con formato ISO-8601 estricto.
+  \item Retornar \texttt{400 Bad Request} con mensajes de error controlados.
+  \item Usar \textit{queries} parametrizadas al incorporar una base de datos.
+\end{itemize}
+
+\section{Security Misconfiguration (A05)}
+
+\textbf{Riesgo.} La API puede exponer \textit{stack traces}, errores internos
+o endpoints sensibles sin protecci\'on.
+
+\textbf{Mitigaciones:}
+\begin{itemize}
+  \item \texttt{GlobalExceptionHandler} que estandariza todas las respuestas
+        de error.
+  \item Suprimir \textit{stack traces} en el cuerpo de respuesta en producci\'on.
+  \item Configuraci\'on diferenciada por ambiente (dev / staging / prod).
+  \item Proteger el endpoint \texttt{/actuator} con autenticaci\'on o
+        restricci\'on por IP.
+\end{itemize}
+
+\section{Server-Side Request Forgery --- SSRF (A10)}
+
+\textbf{Riesgo.} Las llamadas salientes a URLs de webhook podr\'ian ser
+dirigidas a recursos internos de la infraestructura.
+
+\textbf{Mitigaciones:}
+\begin{itemize}
+  \item Definir webhooks en configuraci\'on controlada; no aceptar URLs
+        de entrada en \textit{requests} p\'ublicos.
+  \item Exigir HTTPS en producci\'on.
+  \item Mantener una \textit{allowlist} de dominios por cliente.
+  \item Bloquear rangos de IPs privadas e internas.
+  \item Configurar \textit{timeouts} de conexi\'on para evitar bloqueos.
+  \item Validar DNS e IP al registrar nuevos webhooks.
+\end{itemize}
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Riesgos y Trade-offs}
+
+La Tabla~\ref{tab:tradeoffs} resume las principales decisiones de dise\~no,
+sus compromisos y las estrategias de mitigaci\'on correspondientes.
+
+\begin{table}[H]
+\centering
+\caption{Decisiones de dise\~no y sus trade-offs}
+\label{tab:tradeoffs}
+\begin{tabularx}{\linewidth}{L{3cm} L{3.5cm} X}
+  \toprule
+  \textbf{Decisi\'on} & \textbf{Trade-off} & \textbf{Mitigaci\'on} \\
+  \midrule
+  Repositorio in-memory
+    & Datos se pierden al reiniciar.
+    & Aceptable para el \textit{case}; producci\'on requiere base de datos. \\
+  \addlinespace
+  JSON como fuente inicial
+    & No representa ingesta real de eventos.
+    & Documentado como \textit{bootstrap} del ejercicio. \\
+  \addlinespace
+  Retry sincr\'onico manual
+    & Puede bloquear \textit{threads} bajo carga.
+    & Producci\'on: colas y \textit{workers} asincr\'onicos. \\
+  \addlinespace
+  Delivery s\'incrono
+    & Latencia del webhook afecta el flujo de la API.
+    & Evolucionar a delivery asincr\'ono con cola. \\
+  \addlinespace
+  Sin autenticaci\'on real
+    & \texttt{client\_id} puede ser manipulado.
+    & Producci\'on: OAuth 2.0 / JWT / API keys. \\
+  \addlinespace
+  Webhooks en YAML
+    & Modificar una URL requiere cambio de configuraci\'on.
+    & Producci\'on: \textit{config store} o portal de administraci\'on. \\
+  \addlinespace
+  Sin historial de intentos
+    & Auditabilidad reducida.
+    & Agregar tabla \texttt{delivery\_attempts} en producci\'on. \\
+  \addlinespace
+  Sin DLQ real
+    & Fallos quedan solo como \texttt{FAILED}.
+    & Agregar DLQ o cola de eventos fallidos. \\
+  \addlinespace
+  Logs como observabilidad
+    & Sin \textit{dashboards} ni alertas en tiempo real.
+    & Agregar m\'etricas, tracing y alertas en producci\'on. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Riesgo Principal}
+
+El riesgo m\'as significativo es la combinaci\'on de almacenamiento
+\textit{in-memory} y entrega sincr\'onica con reintento manual. Este modelo
+es insuficiente para un entorno financiero productivo con alto volumen o
+requisitos de auditor\'ia estricta.
+
+\section{Mitigaci\'on Estructural}
+
+La arquitectura hexagonal reduce el costo de evoluci\'on al mantener los
+puertos como contratos est\'abiles. Sustituir el repositorio \textit{in-memory}
+por una base de datos, o el delivery directo por \textit{workers} con cola,
+no afecta el dominio ni los casos de uso.
+
+% ═════════════════════════════════════════════════════════════════════════
+\chapter{Cierre}
+
+\section{Resumen de Decisiones}
+
+\begin{table}[H]
+\centering
+\caption{Decisiones principales y su justificaci\'on}
+\label{tab:decisiones}
+\begin{tabularx}{\linewidth}{L{4.4cm} X}
+  \toprule
+  \textbf{Decisi\'on} & \textbf{Justificaci\'on} \\
+  \midrule
+  Arquitectura hexagonal
+    & A\'isla las reglas de negocio de la infraestructura. Facilita
+      la evoluci\'on y las pruebas unitarias. \\
+  \addlinespace
+  Repositorio in-memory thread-safe
+    & Suficiente para el \textit{case} sin agregar complejidad de
+      base de datos. \\
+  \addlinespace
+  Carga inicial desde JSON
+    & Cumple la fuente de datos entregada para el ejercicio. \\
+  \addlinespace
+  \texttt{RestClient} para webhook delivery
+    & Encapsulado detr\'as de \texttt{Webhook\-Delivery\-Port}; reemplazable
+      sin afectar casos de uso. \\
+  \addlinespace
+  Backoff exponencial manual
+    & Simple, expl\'icito y f\'acil de defender para el alcance del
+      \textit{case}. \\
+  \addlinespace
+  \texttt{404} homog\'eneo para ownership
+    & Evita revelar la existencia de recursos de otros clientes. \\
+  \addlinespace
+  Logs como observabilidad b\'asica
+    & Suficiente para demostrar el concepto; la evoluci\'on productiva
+      est\'a documentada. \\
+  \addlinespace
+  Cuatro vulnerabilidades OWASP
+    & Se priorizan A01, A03, A05 y A10 por su relevancia directa en
+      este sistema. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Preguntas Esperadas del Panel}
+
+\begin{enumerate}[itemsep=4pt]
+  \item \textquestiondown Por qu\'e arquitectura hexagonal y no arquitectura
+        en capas tradicional?
+  \item \textquestiondown D\'onde exactamente se valida que un evento pertenece
+        al cliente?
+  \item \textquestiondown Por qu\'e \texttt{404} y no \texttt{403} cuando el
+        evento existe pero pertenece a otro cliente?
+  \item \textquestiondown C\'omo se evitar\'ian entregas duplicadas en los
+        webhooks?
+  \item \textquestiondown Qu\'e ocurre si el webhook procesa el evento pero
+        la respuesta HTTP no llega?
+  \item \textquestiondown C\'omo se escalar\'ia el delivery para miles de
+        eventos por minuto?
+  \item \textquestiondown C\'omo se sustituir\'ia el repositorio \textit{in-memory}
+        por una base de datos sin modificar la API?
+  \item \textquestiondown C\'omo se implementar\'ia observabilidad real en
+        producci\'on?
+  \item \textquestiondown C\'omo se mitigar\'ia SSRF en un entorno productivo?
+  \item \textquestiondown C\'omo se manejar\'ian clientes con webhooks ca\'idos
+        durante horas?
+  \item \textquestiondown D\'onde y c\'omo se guardar\'ia el historial de
+        intentos de entrega?
+\end{enumerate}
+
+\section{Conclusi\'on}
+
+La soluci\'on propuesta cumple el alcance del \textit{case} con una separaci\'on
+clara entre dominio, aplicaci\'on e infraestructura. La implementaci\'on es
+simple, coherente y defendible como prueba t\'ecnica. El camino hacia producci\'on
+est\'a definido: persistencia real, colas de mensajes, \textit{workers}
+asincr\'onicos, patr\'on \textit{Outbox}, m\'etricas, tracing distribuido,
+DLQ, autenticaci\'on y controles de seguridad avanzados.
+
+\end{document}

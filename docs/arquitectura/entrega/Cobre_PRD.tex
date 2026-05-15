@@ -1,0 +1,449 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.8cm,right=2.8cm]{geometry}
+\usepackage{graphicx,float,caption,parskip,booktabs,tabularx,array,xcolor,mdframed,hyperref,enumitem,titlesec,fancyhdr}
+\usepackage[protrusion=true,expansion=false]{microtype}
+
+\definecolor{cobrebluedark}{HTML}{1F4E79}
+\definecolor{cobreblue}{HTML}{2E75B6}
+\definecolor{coblegray}{HTML}{F2F2F2}
+\definecolor{cobrelightbg}{HTML}{EBF3FB}
+\definecolor{cobregreen}{HTML}{375623}
+\definecolor{cobrered}{HTML}{C00000}
+
+\hypersetup{colorlinks=true,linkcolor=cobrebluedark,urlcolor=cobreblue,
+  pdftitle={Notification Delivery System - PRD}}
+
+\titleformat{\chapter}[block]{\color{cobrebluedark}\Large\bfseries}{\thechapter.}{0.5em}{}
+  [\vspace{2pt}{\color{cobreblue}\titlerule[1.5pt]}]
+\titlespacing*{\chapter}{0pt}{8pt}{14pt}
+\titleformat{\section}[block]{\color{cobreblue}\large\bfseries}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}[block]{\color{cobrebluedark}\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{cobreblue}\textbf{Notification Delivery System}}
+\fancyhead[R]{\small\color{gray}Product Requirements Document}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+\captionsetup{font=small,labelfont={bf,color=cobrebluedark},labelsep=period}
+\setlist[itemize]{itemsep=2pt,parsep=0pt,topsep=4pt,label={\color{cobreblue}$\bullet$}}
+\setlist[enumerate]{itemsep=3pt,parsep=0pt,topsep=4pt}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newmdenv[linewidth=0.6pt,linecolor=gray,backgroundcolor=coblegray,
+  innerleftmargin=10pt,innerrightmargin=10pt,innertopmargin=8pt,
+  innerbottommargin=8pt,skipabove=8pt,skipbelow=8pt]{notebox}
+\newmdenv[linewidth=1pt,linecolor=cobreblue,backgroundcolor=cobrelightbg,
+  innerleftmargin=10pt,innerrightmargin=10pt,innertopmargin=8pt,
+  innerbottommargin=8pt,skipabove=8pt,skipbelow=8pt]{infobox}
+
+\raggedbottom\hbadness=10000\hfuzz=6pt\tolerance=2000\emergencystretch=20pt
+
+% ═══════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}\centering
+\vspace*{3cm}
+{\scshape\large Cobre}\\[0.3cm]
+{\scshape\normalsize Product Requirements Document}
+\vspace{1.2cm}
+\rule{\linewidth}{0.5pt}
+\vspace{0.8cm}
+{\Huge\bfseries Notification Delivery System}\\[0.4cm]
+{\large\itshape Entrega de Notificaciones y API Self-Service}
+\vspace{0.8cm}
+\rule{\linewidth}{0.5pt}
+\vspace{2cm}
+\begin{tabular}{ll}
+  Versi\'on:        & 1.1 \\[3pt]
+  Fecha:            & Mayo 2026 \\[3pt]
+  Estado:           & En revisi\'on \\[3pt]
+  Clasificaci\'on:  & Confidencial \\
+\end{tabular}
+\vfill
+\rule{0.6\linewidth}{0.4pt}\\[0.4cm]
+{\small Preparado para presentaci\'on ante panel t\'ecnico --- v1.1}
+\end{titlepage}
+
+\tableofcontents\clearpage
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Resumen Ejecutivo}
+
+\section{Problema}
+
+Los clientes de la plataforma Cobre no cuentan con un mecanismo confiable
+para recibir notificaciones en tiempo casi real sobre los eventos transaccionales
+que les afectan (pagos, retiros, dep\'ositos, transferencias). Actualmente
+deben consultar activamente el estado de sus operaciones (\textit{polling}),
+lo que genera latencia, carga innecesaria en los sistemas y una experiencia
+de integraci\'on deficiente.
+
+Adicionalmente, cuando una entrega falla, no existe forma de que el cliente
+consulte el historial de intentos ni solicite un reenv\'io sin intervenci\'on
+manual del equipo de soporte de Cobre.
+
+\section{Soluci\'on Propuesta}
+
+Desarrollar un sistema de entrega de notificaciones basado en webhooks que:
+
+\begin{itemize}
+  \item Notifique a los clientes en tiempo casi real sobre sus eventos
+        transaccionales mediante HTTP POST a un endpoint configurado.
+  \item Gestione errores con reintentos autom\'aticos y exponenciales.
+  \item Exponga una API REST \textit{self-service} para que los clientes
+        consulten sus eventos y soliciten reenv\'ios sin intervenci\'on del
+        equipo de Cobre.
+  \item Sea observable en tiempo casi real para que el equipo de monitoreo
+        detecte desviaciones y responda a reclamos de clientes.
+\end{itemize}
+
+\section{Stakeholders}
+
+\begin{table}[H]
+\centering
+\caption{Stakeholders del producto}
+\label{tab:stakeholders}
+\begin{tabularx}{\linewidth}{L{3.8cm} L{3cm} X}
+  \toprule
+  \textbf{Stakeholder} & \textbf{Rol} & \textbf{Inter\'es principal} \\
+  \midrule
+  Clientes de Cobre    & Usuario final (API) & Recibir notificaciones confiables y poder consultarlas. \\
+  Equipo de Producto   & Due\~no del producto & Funcionalidad, time-to-market, adopci\'on. \\
+  Equipo de Ingenieria & Implementador & Arquitectura limpia, mantenibilidad, escalabilidad. \\
+  Equipo de Monitoreo  & Operador & Observabilidad, alertas, SLAs. \\
+  Equipo de Seguridad  & Revisor & Protecci\'on de datos, acceso controlado. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Objetivos y M\'etricas}
+
+\section{Objetivos de Negocio}
+
+\begin{enumerate}
+  \item Reducir el n\'umero de consultas de \textit{polling} de los clientes
+        en al menos un 80\% dentro de los primeros 90 d\'ias post-lanzamiento.
+  \item Ofrecer una tasa de entrega exitosa de notificaciones superior al
+        99\% en condiciones normales de operaci\'on.
+  \item Eliminar la necesidad de intervenci\'on manual del soporte de Cobre
+        para reenv\'ios de notificaciones fallidas.
+  \item Reducir el tiempo medio de detecci\'on de fallos en la entrega
+        (\textit{MTTD}) a menos de 5 minutos.
+\end{enumerate}
+
+\section{M\'etricas de \'Exito (KPIs)}
+
+\begin{table}[H]
+\centering
+\caption{KPIs del producto}
+\label{tab:kpis}
+\begin{tabularx}{\linewidth}{L{5cm} L{3cm} X}
+  \toprule
+  \textbf{M\'etrica} & \textbf{Objetivo} & \textbf{Medici\'on} \\
+  \midrule
+  Tasa de entrega exitosa        & $\geq$ 99\%       & \texttt{success.count / total.count} \\
+  Latencia media de entrega      & $\leq$ 2\,s       & \texttt{delivery.latency p50} \\
+  Latencia p99 de entrega        & $\leq$ 10\,s      & \texttt{delivery.latency p99} \\
+  Tasa de replay exitoso         & $\geq$ 95\%       & \texttt{replay.completed / replay.requested} \\
+  Tiempo de detecci\'on de fallo & $\leq$ 5\,min     & Tiempo hasta alerta autom\'atica \\
+  Tickets de soporte por reenv\'io & 0 por mes       & Tickets con etiqueta \textit{notification-resend} \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Usuarios y Casos de Uso}
+
+\section{Perfiles de Usuario}
+
+\subsection{Cliente API --- Desarrollador Integrador}
+
+Persona que consume la API self-service en nombre de su empresa para
+consultar eventos y gestionar notificaciones fallidas.
+
+\textbf{Necesidades:}
+\begin{itemize}
+  \item Consultar todos sus eventos de notificaci\'on con filtros flexibles.
+  \item Ver el detalle completo de un evento espec\'ifico.
+  \item Solicitar el reenv\'io de notificaciones que no llegaron.
+  \item Recibir respuestas de error claras y accionables.
+\end{itemize}
+
+\subsection{Operador de Monitoreo --- Equipo Interno}
+
+Persona del equipo de Cobre responsable de monitorear la salud del sistema
+y responder a reclamos de clientes.
+
+\textbf{Necesidades:}
+\begin{itemize}
+  \item Ver en tiempo casi real el estado de las entregas.
+  \item Identificar r\'apidamente qu\'e clientes tienen fallos recurrentes.
+  \item Correlacionar logs por \texttt{event\_id} y \texttt{client\_id}.
+\end{itemize}
+
+\section{Historias de Usuario}
+
+\subsection{\'Epica 1 --- Entrega de Notificaciones}
+
+\textbf{US-01} --- Como cliente de Cobre, quiero recibir una notificaci\'on
+HTTP POST en mi webhook cada vez que ocurra un evento transaccional en mi
+cuenta, para poder procesarlo en mi sistema sin hacer \textit{polling}.
+
+\begin{itemize}
+  \item \textbf{Criterio 1:} El sistema valida que existe una suscripci\'on
+        activa para el cliente y tipo de evento antes de entregar.
+  \item \textbf{Criterio 2:} El payload incluye \texttt{event\_id},
+        \texttt{event\_type}, \texttt{content}, \texttt{delivery\_date} y
+        \texttt{client\_id}.
+  \item \textbf{Criterio 3:} Si el webhook responde con HTTP 2xx, el evento
+        se marca como \texttt{COMPLETED}.
+  \item \textbf{Criterio 4:} Si el webhook no responde con 2xx, el sistema
+        reintenta con backoff exponencial (1\,s, 2\,s, 4\,s).
+  \item \textbf{Criterio 5:} Tras agotar reintentos, el evento queda como
+        \texttt{FAILED} y se registra en el log operativo.
+\end{itemize}
+
+\textbf{US-02} --- Como cliente de Cobre, quiero que una falla en mi webhook
+no afecte la entrega de notificaciones a otros clientes.
+
+\begin{itemize}
+  \item \textbf{Criterio 1:} Los fallos de un webhook est\'an aislados;
+        no propagan errores a otros clientes.
+  \item \textbf{Criterio 2:} El sistema contin\'ua operando con normalidad
+        aunque el webhook de un cliente est\'e ca\'ido durante horas.
+\end{itemize}
+
+\subsection{\'Epica 2 --- API Self-Service}
+
+\textbf{US-03} --- Como desarrollador integrador, quiero consultar todos mis
+eventos de notificaci\'on con filtros por estado y fecha, para auditar las
+entregas de mi cuenta.
+
+\begin{itemize}
+  \item \textbf{Criterio 1:} El endpoint \texttt{GET /notification\_events}
+        requiere \texttt{client\_id} y retorna solo eventos de ese cliente.
+  \item \textbf{Criterio 2:} Soporta filtros opcionales: \texttt{delivery\_status},
+        \texttt{from} y \texttt{to} (ISO-8601).
+  \item \textbf{Criterio 3:} Soporta paginaci\'on con \texttt{page} y
+        \texttt{size}.
+  \item \textbf{Criterio 4:} Retorna \texttt{400} si alg\'un par\'ametro
+        es inv\'alido.
+\end{itemize}
+
+\textbf{US-04} --- Como desarrollador integrador, quiero consultar el detalle
+de un evento espec\'ifico para diagnosticar por qu\'e fall\'o su entrega.
+
+\begin{itemize}
+  \item \textbf{Criterio 1:} El endpoint \texttt{GET /notification\_events/\{id\}}
+        retorna el detalle completo del evento.
+  \item \textbf{Criterio 2:} Retorna \texttt{404} si el evento no existe o
+        pertenece a otro cliente (sin revelar la existencia).
+\end{itemize}
+
+\textbf{US-05} --- Como desarrollador integrador, quiero solicitar el reenv\'io
+de una notificaci\'on fallida sin tener que contactar al soporte de Cobre.
+
+\begin{itemize}
+  \item \textbf{Criterio 1:} El endpoint \texttt{POST /notification\_events/\{id\}/replay}
+        acepta la solicitud solo si el evento est\'a en estado \texttt{FAILED}.
+  \item \textbf{Criterio 2:} Retorna \texttt{409} si el evento ya est\'a
+        \texttt{COMPLETED}.
+  \item \textbf{Criterio 3:} Retorna \texttt{409} si el cliente no tiene
+        suscripci\'on activa.
+  \item \textbf{Criterio 4:} Retorna el evento actualizado con el nuevo
+        estado tras el reenv\'io.
+\end{itemize}
+
+\subsection{\'Epica 3 --- Observabilidad}
+
+\textbf{US-06} --- Como operador de monitoreo, quiero ver en tiempo casi real
+el estado de las entregas para detectar desviaciones y responder a reclamos.
+
+\begin{itemize}
+  \item \textbf{Criterio 1:} Cada intento de entrega genera una entrada de
+        log con \texttt{event\_id}, \texttt{client\_id}, \texttt{attempt\_number}
+        y resultado.
+  \item \textbf{Criterio 2:} Los fallos incluyen el motivo en el log
+        (\texttt{failure\_reason}).
+  \item \textbf{Criterio 3:} Los logs son consultables por \texttt{event\_id}
+        para correlacionar una entrega completa.
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Requisitos Funcionales}
+
+\begin{table}[H]
+\centering
+\caption{Requisitos funcionales}
+\label{tab:reqs}
+\begin{tabularx}{\linewidth}{L{1cm} L{4.2cm} X L{1.6cm}}
+  \toprule
+  \textbf{ID} & \textbf{Requisito} & \textbf{Descripci\'on} & \textbf{Prioridad} \\
+  \midrule
+  RF-01 & Entrega por webhook
+    & El sistema entrega eventos mediante HTTP POST al webhook configurado
+      por cliente.
+    & Alta \\
+  RF-02 & Validaci\'on de suscripci\'on
+    & Solo se entregan eventos para los que existe suscripci\'on activa.
+    & Alta \\
+  RF-03 & Reintentos con backoff
+    & Tras un fallo se reintenta con espera de 1\,s, 2\,s y 4\,s.
+    & Alta \\
+  RF-04 & Actualizaci\'on de estado
+    & El estado del evento se actualiza a \texttt{COMPLETED} o \texttt{FAILED}
+      seg\'un el resultado final.
+    & Alta \\
+  RF-05 & Validaci\'on de ownership
+    & Un cliente solo accede a sus propios eventos en todos los endpoints.
+    & Alta \\
+  RF-06 & Listado de eventos
+    & \texttt{GET /notification\_events} con filtros y paginaci\'on.
+    & Alta \\
+  RF-07 & Detalle de evento
+    & \texttt{GET /notification\_events/\{id\}} con 404 homog\'eneo.
+    & Alta \\
+  RF-08 & Replay de evento fallido
+    & \texttt{POST /notification\_events/\{id\}/replay} solo para FAILED.
+    & Alta \\
+  RF-09 & Logs operativos
+    & Registro estructurado de todos los intentos, resultados y replays.
+    & Alta \\
+  RF-10 & Validaci\'on de entrada
+    & Par\'ametros inv\'alidos retornan \texttt{400 Bad Request}.
+    & Media \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Requisitos No Funcionales}
+
+\begin{table}[H]
+\centering
+\caption{Requisitos no funcionales}
+\label{tab:nfrs}
+\begin{tabularx}{\linewidth}{L{1cm} L{3.4cm} X}
+  \toprule
+  \textbf{ID} & \textbf{Atributo} & \textbf{Requisito} \\
+  \midrule
+  RNF-01 & Disponibilidad
+    & El servicio debe estar disponible al menos el 99.9\% del tiempo
+      mensual. \\
+  RNF-02 & Latencia de entrega
+    & El tiempo de entrega al webhook (sin reintentos) debe ser menor a
+      2\,s en el percentil 95. \\
+  RNF-03 & Aislamiento de fallos
+    & Un webhook ca\'ido no debe afectar la disponibilidad de otros clientes
+      ni de la API REST. \\
+  RNF-04 & Seguridad --- control de acceso
+    & Cada cliente accede \'unicamente a sus propios recursos en todos los
+      endpoints (\texttt{RN-01}). \\
+  RNF-05 & Seguridad --- HTTPS
+    & Todas las llamadas salientes a webhooks deben ser exclusivamente HTTPS. \\
+  RNF-06 & Observabilidad
+    & Todos los eventos relevantes del sistema deben ser trazables por
+      \texttt{event\_id} y \texttt{client\_id} en los logs. \\
+  RNF-07 & Mantenibilidad
+    & La arquitectura hexagonal garantiza que el cambio de infraestructura
+      (repositorio, cola, webhook) no afecte la l\'ogica de dominio. \\
+  RNF-08 & Escalabilidad
+    & La arquitectura debe permitir escalar el componente de entrega de
+      forma independiente a la API REST. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Alcance y Exclusiones}
+
+\section{En Alcance --- v1.1}
+
+\begin{itemize}
+  \item Carga inicial de eventos desde \texttt{notification\_events.json}.
+  \item API REST con los tres endpoints definidos.
+  \item Entrega sincr\'onica con backoff exponencial.
+  \item Validaci\'on de suscripci\'on y ownership.
+  \item Logs estructurados para observabilidad.
+  \item Documentaci\'on de seguridad (OWASP A01, A03, A05, A10).
+\end{itemize}
+
+\section{Fuera de Alcance --- v1.1}
+
+\begin{itemize}
+  \item Persistencia en base de datos (prevista para v2.0).
+  \item Autenticaci\'on y autorizaci\'on real (prevista para v2.0).
+  \item Colas de mensajes productivas (previstas para v2.0).
+  \item Portal de administraci\'on de webhooks y suscripciones.
+  \item M\'etricas productivas con Prometheus / Grafana.
+  \item Firma HMAC de los payloads entregados.
+\end{itemize}
+
+\section{Deuda T\'ecnica Conocida}
+
+\begin{table}[H]
+\centering
+\caption{Deuda t\'ecnica identificada}
+\label{tab:debt}
+\begin{tabularx}{\linewidth}{L{4.5cm} L{2cm} X}
+  \toprule
+  \textbf{\'Item} & \textbf{Prioridad} & \textbf{Impacto si no se resuelve} \\
+  \midrule
+  Repositorio in-memory          & Alta   & P\'erdida de datos al reiniciar. \\
+  Sin autenticaci\'on real       & Alta   & \texttt{client\_id} manipulable. \\
+  Retry bloqueante               & Media  & Degradaci\'on bajo carga. \\
+  Sin historial de intentos      & Media  & Auditabilidad reducida. \\
+  Sin DLQ                        & Media  & Fallos permanentes sin visibilidad. \\
+  Webhooks en YAML               & Baja   & Cambio de URL requiere redeploy. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Hoja de Ruta}
+
+\begin{table}[H]
+\centering
+\caption{Hoja de ruta de versiones}
+\label{tab:roadmap}
+\begin{tabularx}{\linewidth}{L{2cm} L{3cm} X}
+  \toprule
+  \textbf{Versi\'on} & \textbf{Horizonte} & \textbf{Contenido principal} \\
+  \midrule
+  v1.1 (actual)
+    & Mayo 2026
+    & Arquitectura hexagonal, API REST, entrega sincr\'onica, logs,
+      Java 21 + Spring Boot 4. \\
+  \addlinespace
+  v2.0
+    & Q3 2025
+    & Persistencia PostgreSQL, autenticaci\'on JWT/API keys, historial de
+      intentos, DLQ. \\
+  \addlinespace
+  v3.0
+    & Q4 2025
+    & Entrega asincr\'onica con SQS/Kafka, workers escalables, firma HMAC
+      de payloads. \\
+  \addlinespace
+  v4.0
+    & Q1 2026
+    & M\'etricas Prometheus, dashboards Grafana, tracing distribuido,
+      portal de administraci\'on de suscripciones. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{notebox}
+Los horizontes temporales son estimaciones. Su ajuste depende de la
+priorizaci\'on del equipo de producto y los recursos disponibles en cada
+ciclo de planificaci\'on.
+\end{notebox}
+
+\end{document}

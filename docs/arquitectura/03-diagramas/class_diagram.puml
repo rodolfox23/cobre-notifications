@@ -1,0 +1,185 @@
+@startuml class_diagram
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam classBackgroundColor #F8FAFE
+skinparam classBorderColor #2E75B6
+skinparam classHeaderBackgroundColor #1F4E79
+skinparam classFontColor #1A1A1A
+skinparam stereotypeCBackgroundColor #D6E4F0
+skinparam arrowColor #1F4E79
+skinparam packageBackgroundColor #EBF3FB
+skinparam packageBorderColor #2E75B6
+skinparam linetype ortho
+
+' ─── DOMAIN ───────────────────────────────────────────────
+package "domain" #EBF3FB {
+
+  enum DeliveryStatus {
+    COMPLETED
+    FAILED
+  }
+
+  class NotificationEvent {
+    - eventId : String
+    - eventType : String
+    - content : String
+    - deliveryDate : Instant
+    - deliveryStatus : DeliveryStatus
+    - clientId : String
+    + getEventId() : String
+    + getClientId() : String
+    + getDeliveryStatus() : DeliveryStatus
+    + withStatus(s : DeliveryStatus) : NotificationEvent
+  }
+
+  class NotificationEventNotFoundException {
+    + NotificationEventNotFoundException(id : String)
+  }
+
+  class InvalidNotificationReplayException {
+    + InvalidNotificationReplayException(id : String, status : DeliveryStatus)
+  }
+
+  interface NotificationEventRepository {
+    + findByClientId(clientId : String, filter : EventFilter) : List<NotificationEvent>
+    + findByIdAndClientId(id : String, clientId : String) : Optional<NotificationEvent>
+    + save(event : NotificationEvent) : void
+  }
+
+  interface WebhookDeliveryPort {
+    + deliver(event : NotificationEvent, url : String) : DeliveryResult
+  }
+
+  interface SubscriptionValidationPort {
+    + isSubscribed(clientId : String, eventType : String) : boolean
+  }
+
+  class EventFilter {
+    - status : DeliveryStatus
+    - from : Instant
+    - to : Instant
+    - page : int
+    - size : int
+  }
+
+  class DeliveryResult {
+    - success : boolean
+    - httpStatus : int
+    - failureReason : String
+    + isSuccess() : boolean
+  }
+
+  NotificationEvent --> DeliveryStatus
+  NotificationEventNotFoundException --|> RuntimeException
+  InvalidNotificationReplayException --|> RuntimeException
+}
+
+' ─── APPLICATION ──────────────────────────────────────────
+package "application" #EBF3FB {
+
+  class ListNotificationEventsUseCase {
+    - repository : NotificationEventRepository
+    + execute(clientId : String, filter : EventFilter) : List<NotificationEvent>
+  }
+
+  class GetNotificationEventUseCase {
+    - repository : NotificationEventRepository
+    + execute(id : String, clientId : String) : NotificationEvent
+  }
+
+  class ReplayNotificationEventUseCase {
+    - repository : NotificationEventRepository
+    - subscriptionPort : SubscriptionValidationPort
+    - deliverUseCase : DeliverNotificationUseCase
+    + execute(id : String, clientId : String) : NotificationEvent
+  }
+
+  class DeliverNotificationUseCase {
+    - repository : NotificationEventRepository
+    - subscriptionPort : SubscriptionValidationPort
+    - webhookPort : WebhookDeliveryPort
+    - webhookProperties : WebhookProperties
+    + execute(event : NotificationEvent) : NotificationEvent
+  }
+
+  ListNotificationEventsUseCase --> NotificationEventRepository
+  GetNotificationEventUseCase --> NotificationEventRepository
+  ReplayNotificationEventUseCase --> NotificationEventRepository
+  ReplayNotificationEventUseCase --> SubscriptionValidationPort
+  ReplayNotificationEventUseCase --> DeliverNotificationUseCase
+  DeliverNotificationUseCase --> NotificationEventRepository
+  DeliverNotificationUseCase --> SubscriptionValidationPort
+  DeliverNotificationUseCase --> WebhookDeliveryPort
+}
+
+' ─── INFRASTRUCTURE ───────────────────────────────────────
+package "infrastructure" #EBF3FB {
+
+  class NotificationEventController {
+    - listUseCase : ListNotificationEventsUseCase
+    - getUseCase : GetNotificationEventUseCase
+    - replayUseCase : ReplayNotificationEventUseCase
+    + getAll(clientId : String, filter : EventFilter) : ResponseEntity
+    + getById(id : String, clientId : String) : ResponseEntity
+    + replay(id : String, clientId : String) : ResponseEntity
+  }
+
+  class GlobalExceptionHandler {
+    + handleNotFound(ex : NotificationEventNotFoundException) : ResponseEntity
+    + handleInvalidReplay(ex : InvalidNotificationReplayException) : ResponseEntity
+    + handleValidation(ex : MethodArgumentNotValidException) : ResponseEntity
+  }
+
+  class InMemoryNotificationEventRepository {
+    - store : ConcurrentHashMap<String, NotificationEvent>
+    + findByClientId(clientId : String, filter : EventFilter) : List<NotificationEvent>
+    + findByIdAndClientId(id : String, clientId : String) : Optional<NotificationEvent>
+    + save(event : NotificationEvent) : void
+  }
+
+  class HttpWebhookDeliveryAdapter {
+    - restClient : RestClient
+    - retryProperties : RetryProperties
+    + deliver(event : NotificationEvent, url : String) : DeliveryResult
+    - executeWithBackoff(event : NotificationEvent, url : String) : DeliveryResult
+  }
+
+  class InMemorySubscriptionValidationAdapter {
+    - webhookProperties : WebhookProperties
+    + isSubscribed(clientId : String, eventType : String) : boolean
+  }
+
+  class JsonNotificationEventLoader {
+    - repository : NotificationEventRepository
+    - objectMapper : ObjectMapper
+    + loadOnStartup() : void
+  }
+
+  class WebhookProperties {
+    - clients : Map<String, ClientConfig>
+    + getUrlForClient(clientId : String) : String
+    + getSubscribedTypes(clientId : String) : List<String>
+  }
+
+  class RetryProperties {
+    - maxAttempts : int
+    - initialDelayMs : long
+    + getMaxAttempts() : int
+    + getInitialDelayMs() : long
+  }
+
+  InMemoryNotificationEventRepository ..|> NotificationEventRepository
+  HttpWebhookDeliveryAdapter ..|> WebhookDeliveryPort
+  InMemorySubscriptionValidationAdapter ..|> SubscriptionValidationPort
+
+  NotificationEventController --> ListNotificationEventsUseCase
+  NotificationEventController --> GetNotificationEventUseCase
+  NotificationEventController --> ReplayNotificationEventUseCase
+
+  JsonNotificationEventLoader --> NotificationEventRepository
+  HttpWebhookDeliveryAdapter --> RetryProperties
+  InMemorySubscriptionValidationAdapter --> WebhookProperties
+  DeliverNotificationUseCase --> WebhookProperties
+}
+
+@enduml

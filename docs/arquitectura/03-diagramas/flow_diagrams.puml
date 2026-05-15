@@ -1,0 +1,155 @@
+@startuml flow_list_events
+skinparam backgroundColor #F8FAFE
+skinparam activityBackgroundColor #EBF3FB
+skinparam activityBorderColor #2E75B6
+skinparam activityFontSize 12
+skinparam arrowColor #1F4E79
+skinparam partitionBackgroundColor #F8FAFE
+
+title GET /notification_events
+
+start
+:Cliente envía GET /notification_events\n?client_id=X&status=...&from=...&to=...;
+
+if (client_id presente?) then (no)
+  :400 Bad Request;
+  stop
+endif
+
+if (delivery_status válido?) then (no)
+  :400 Bad Request;
+  stop
+endif
+
+if (fechas ISO-8601 válidas?) then (no)
+  :400 Bad Request;
+  stop
+endif
+
+:ListNotificationEventsUseCase.execute();
+
+:Consultar repositorio\nfiltrado por client_id;
+
+if (filtros opcionales presentes?) then (sí)
+  :Aplicar filtros\nstatus / from / to;
+endif
+
+:Aplicar paginación\npage + size;
+
+:200 OK — List<NotificationEvent>;
+stop
+@enduml
+
+@startuml flow_get_event
+skinparam backgroundColor #F8FAFE
+skinparam activityBackgroundColor #EBF3FB
+skinparam activityBorderColor #2E75B6
+skinparam activityFontSize 12
+skinparam arrowColor #1F4E79
+
+title GET /notification_events/{id}
+
+start
+:Cliente envía GET /notification_events/{id}\n?client_id=X;
+
+:GetNotificationEventUseCase.execute(id, clientId);
+
+if (evento existe en repositorio?) then (no)
+  :404 Not Found;
+  stop
+endif
+
+if (evento.clientId == clientId?) then (no)
+  :404 Not Found\n(ownership inválido — no revelar existencia);
+  stop
+endif
+
+:200 OK — NotificationEvent;
+stop
+@enduml
+
+@startuml flow_replay
+skinparam backgroundColor #F8FAFE
+skinparam activityBackgroundColor #EBF3FB
+skinparam activityBorderColor #2E75B6
+skinparam activityFontSize 12
+skinparam arrowColor #1F4E79
+
+title POST /notification_events/{id}/replay
+
+start
+:Cliente envía POST /replay\nclient_id=X;
+
+:ReplayNotificationEventUseCase.execute(id, clientId);
+
+if (evento existe y clientId == evento.clientId?) then (no)
+  :404 Not Found;
+  stop
+endif
+
+if (evento.status == FAILED?) then (no)
+  :409 Conflict\n(no se permite replay de COMPLETED);
+  stop
+endif
+
+if (suscripción activa?) then (no)
+  :409 Conflict\n(sin suscripción válida);
+  stop
+endif
+
+:DeliverNotificationUseCase.execute(evento);
+
+:LOG — replay_requested\nevent_id, client_id;
+
+if (entrega exitosa?) then (sí)
+  :Actualizar status = COMPLETED;
+  :LOG — replay_completed;
+  :200 OK — NotificationEvent actualizado;
+else (no)
+  :Actualizar status = FAILED;
+  :LOG — replay_rejected / delivery_failed;
+  :200 OK — NotificationEvent con FAILED;
+endif
+stop
+@enduml
+
+@startuml flow_deliver
+skinparam backgroundColor #F8FAFE
+skinparam activityBackgroundColor #EBF3FB
+skinparam activityBorderColor #2E75B6
+skinparam activityFontSize 12
+skinparam arrowColor #1F4E79
+
+title DeliverNotificationUseCase — Webhook + Retry
+
+start
+:DeliverNotificationUseCase.execute(event);
+
+:Obtener URL webhook\ndesde WebhookProperties;
+
+:intento = 1\ndelayMs = 1000;
+
+repeat
+  :HttpWebhookDeliveryAdapter.deliver(event, url);
+  :HTTPS POST → webhook del cliente\npayload: event_id, event_type, content, delivery_date, client_id;
+
+  if (respuesta 2xx?) then (sí)
+    :DeliveryResult.success = true;
+    :Actualizar status = COMPLETED\nen repositorio;
+    :LOG — delivery_completed;
+    stop
+  else (no)
+    :LOG — delivery_attempt_failed\nintento=N, reason=HTTP_STATUS;
+    if (intento < maxAttempts?) then (sí)
+      :Thread.sleep(delayMs);
+      :delayMs = delayMs * 2;
+      :intento++;
+    else (no)
+      :Actualizar status = FAILED\nen repositorio;
+      :LOG — delivery_failed;
+      stop
+    endif
+  endif
+repeat while (más intentos?)
+stop
+@enduml

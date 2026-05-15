@@ -1,0 +1,354 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{parskip}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{mdframed}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\definecolor{cobrebluedark}{HTML}{1F4E79}
+\definecolor{cobreblue}{HTML}{2E75B6}
+\definecolor{coblegray}{HTML}{F2F2F2}
+\definecolor{cobrelightbg}{HTML}{EBF3FB}
+
+\hypersetup{colorlinks=true,linkcolor=cobrebluedark,urlcolor=cobreblue,
+  pdftitle={Notification Delivery System - Diagramas UML}}
+
+\titleformat{\chapter}[block]
+  {\color{cobrebluedark}\Large\bfseries}{\thechapter.}{0.5em}{}
+  [\vspace{2pt}{\color{cobreblue}\titlerule[1.5pt]}]
+\titlespacing*{\chapter}{0pt}{8pt}{14pt}
+\titleformat{\section}[block]{\color{cobreblue}\large\bfseries}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{cobreblue}\textbf{Notification Delivery System}}
+\fancyhead[R]{\small\color{gray}Diagramas UML}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+\captionsetup{font=small,labelfont={bf,color=cobrebluedark},labelsep=period}
+\setlist[itemize]{itemsep=2pt,parsep=0pt,topsep=4pt,label={\color{cobreblue}$\bullet$}}
+
+\newcommand{\archfig}[3]{%
+  \begin{figure}[H]\centering
+    \includegraphics[width=\linewidth]{#1}
+    \caption{#2}\label{fig:#3}
+  \end{figure}}
+
+\newmdenv[linewidth=0.6pt,linecolor=gray,backgroundcolor=coblegray,
+  innerleftmargin=10pt,innerrightmargin=10pt,innertopmargin=8pt,
+  innerbottommargin=8pt,skipabove=8pt,skipbelow=8pt]{notebox}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\raggedbottom
+\hbadness=10000
+\hfuzz=6pt
+\tolerance=2000
+\emergencystretch=20pt
+
+% ═══════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+% ── Cover ──────────────────────────────────────────────────────────────────
+\begin{titlepage}
+\thispagestyle{empty}\centering
+\vspace*{3cm}
+{\scshape\large Cobre}\\[0.3cm]
+{\scshape\normalsize Documentaci\'on T\'ecnica}
+\vspace{1.2cm}
+
+\rule{\linewidth}{0.5pt}
+\vspace{0.8cm}
+
+{\Huge\bfseries Diagramas UML}\\[0.4cm]
+{\large\itshape Clases, Flujos y Componentes}
+
+\vspace{0.8cm}
+\rule{\linewidth}{0.5pt}
+\vspace{2cm}
+
+\begin{tabular}{ll}
+  Versi\'on:       & 1.1 \\[3pt]
+  Fecha:           & Mayo 2026 \\[3pt]
+  Sistema:         & Notification Delivery System \\[3pt]
+  Lenguaje:        & Java 21 · Spring Boot 4.0.6 \\[3pt]
+  Arquitectura:    & Hexagonal --- Ports \& Adapters \\[3pt]
+  Clasificaci\'on: & Confidencial \\
+\end{tabular}
+
+\vfill
+\rule{0.6\linewidth}{0.4pt}\\[0.4cm]
+{\small Preparado para presentaci\'on ante panel t\'ecnico --- v1.1}
+\end{titlepage}
+
+\tableofcontents\clearpage
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Diagrama de Clases}
+
+\section{Visi\'on General}
+
+El diagrama de clases de la Figura~\ref{fig:classdiag} representa la
+estructura completa del sistema siguiendo la arquitectura hexagonal. Las tres
+capas --- \texttt{domain}, \texttt{application} e \texttt{infrastructure} ---
+est\'an delimitadas visualmente y muestran sus relaciones de dependencia.
+
+\begin{notebox}
+Las dependencias siempre apuntan \textbf{hacia adentro}: la capa
+\textit{infrastructure} depende de \textit{application}, que depende de
+\textit{domain}. El dominio no conoce ninguna capa exterior.
+\end{notebox}
+
+\vspace{0.3cm}
+\archfig{diagram_uml_class_diagram.png}%
+  {Diagrama de Clases completo --- domain, application e infrastructure}%
+  {classdiag}
+
+\section{Capa Domain}
+
+La capa \texttt{domain} contiene las reglas de negocio puras e independientes
+de cualquier framework. Sus elementos principales son:
+
+\begin{itemize}
+  \item \texttt{NotificationEvent} --- entidad principal con su ciclo de vida
+        y el m\'etodo \texttt{withStatus()} para transiciones de estado
+        inmutables.
+  \item \texttt{DeliveryStatus} --- enum con los dos estados finales posibles:
+        \texttt{COMPLETED} y \texttt{FAILED}.
+  \item \texttt{NotificationEventRepository}, \texttt{WebhookDeliveryPort} y
+        \texttt{SubscriptionValidationPort} --- puertos (interfaces) que
+        definen los contratos requeridos por la aplicaci\'on sin acoplar al
+        dominio con ning\'un detalle de infraestructura.
+  \item \texttt{EventFilter} y \texttt{DeliveryResult} --- objetos de valor
+        que transportan par\'ametros de consulta y resultado de entrega.
+\end{itemize}
+
+\section{Capa Application}
+
+Los cuatro casos de uso coordinan el flujo entre los puertos del dominio:
+
+\begin{itemize}
+  \item \texttt{ListNotificationEventsUseCase} --- aplica filtros y paginaci\'on
+        sobre el repositorio, garantizando siempre el filtro por
+        \texttt{client\_id}.
+  \item \texttt{GetNotificationEventUseCase} --- recupera un evento validando
+        \textit{ownership}; responde \texttt{404} si el evento no existe o
+        pertenece a otro cliente.
+  \item \texttt{ReplayNotificationEventUseCase} --- valida que el estado sea
+        \texttt{FAILED} antes de delegar en \texttt{DeliverNotificationUseCase};
+        responde \texttt{409} si el evento est\'a \texttt{COMPLETED}.
+  \item \texttt{DeliverNotificationUseCase} --- orquesta la validaci\'on de
+        suscripci\'on y la llamada al puerto de entrega.
+\end{itemize}
+
+\section{Capa Infrastructure}
+
+Los adaptadores concretos implementan los puertos del dominio:
+
+\begin{itemize}
+  \item \texttt{NotificationEventController} --- adaptador REST de entrada;
+        mapea los tres endpoints a sus casos de uso correspondientes.
+  \item \texttt{InMemoryNotificationEventRepository} --- implementa el puerto
+        de persistencia con \texttt{ConcurrentHashMap} thread-safe.
+  \item \texttt{HttpWebhookDeliveryAdapter} --- implementa el puerto de entrega
+        con \texttt{RestClient} y backoff exponencial manual.
+  \item \texttt{InMemorySubscriptionValidationAdapter} --- implementa la
+        validaci\'on de suscripci\'on leyendo la configuraci\'on YAML.
+  \item \texttt{GlobalExceptionHandler} --- intercepta excepciones de dominio
+        y las transforma en respuestas HTTP controladas.
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{Diagramas de Flujo}
+
+\section{Flujo: Consulta de Eventos}
+
+La Figura~\ref{fig:flowlist} describe el flujo completo del endpoint
+\texttt{GET /notification\_events}, incluyendo las validaciones de entrada y
+la aplicaci\'on de filtros y paginaci\'on.
+
+\archfig{diagram_flow_list_events.png}%
+  {Flujo de consulta de eventos con filtros y paginaci\'on}%
+  {flowlist}
+
+\textbf{Puntos clave:}
+\begin{itemize}
+  \item \texttt{client\_id} es obligatorio en todos los casos.
+  \item \texttt{delivery\_status} se valida contra el enum del dominio.
+  \item Las fechas deben estar en formato ISO-8601; cualquier otro formato
+        retorna \texttt{400 Bad Request}.
+  \item El filtro por \texttt{client\_id} se aplica siempre en el repositorio,
+        independientemente de los filtros opcionales.
+\end{itemize}
+
+\section{Flujo: Replay de Notificaci\'on}
+
+La Figura~\ref{fig:flowreplay} muestra el flujo de \textit{replay}, con sus
+tres puntos de rechazo previo a la entrega.
+
+\archfig{diagram_flow_replay.png}%
+  {Flujo de replay de notificaci\'on fallida}%
+  {flowreplay}
+
+\textbf{Reglas de negocio:}
+\begin{itemize}
+  \item Si el evento no existe o pertenece a otro cliente $\rightarrow$
+        \texttt{404 Not Found} (sin revelar la existencia del recurso).
+  \item Si el estado no es \texttt{FAILED} $\rightarrow$ \texttt{409 Conflict}.
+  \item Si no hay suscripci\'on activa $\rightarrow$ \texttt{409 Conflict}.
+  \item El resultado final (\'exito o fallo) se registra siempre en el logger
+        \texttt{notifications.delivery}.
+\end{itemize}
+
+\section{Flujo: Webhook Delivery con Backoff Exponencial}
+
+La Figura~\ref{fig:flowdeliver} detalla el algoritmo de entrega y reintento
+implementado en \texttt{HttpWebhookDeliveryAdapter}.
+
+\archfig{diagram_flow_deliver.png}%
+  {Flujo de entrega webhook con backoff exponencial (1s, 2s, 4s)}%
+  {flowdeliver}
+
+\textbf{Estrategia de reintento:}
+\begin{itemize}
+  \item Intento inicial sin espera previa.
+  \item Reintento~1: espera 1\,s antes de reintentar.
+  \item Reintento~2: espera 2\,s antes de reintentar.
+  \item Reintento~3: espera 4\,s antes de reintentar.
+  \item Si todos los intentos fallan $\rightarrow$ estado \texttt{FAILED} y
+        log \texttt{delivery\_failed}.
+\end{itemize}
+
+\begin{notebox}
+Esta implementaci\'on es sincr\'onica y bloqueante, adecuada para el alcance
+del \textit{case}. En producci\'on se recomienda mover el bloque de reintento
+a \textit{workers} asincr\'onicos con cola (SQS, Kafka) y control de
+concurrencia por cliente.
+\end{notebox}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\chapter{C\'odigo PlantUML de Referencia}
+
+Esta secci\'on incluye el c\'odigo fuente PlantUML de los diagramas para
+que puedan ser regenerados, versionados y editados de forma independiente.
+
+\section{Diagrama de Clases}
+
+\begin{verbatim}
+@startuml class_diagram
+
+package "domain" {
+  enum DeliveryStatus {
+    COMPLETED
+    FAILED
+  }
+  class NotificationEvent {
+    - eventId : String
+    - eventType : String
+    - content : String
+    - deliveryDate : Instant
+    - deliveryStatus : DeliveryStatus
+    - clientId : String
+    + withStatus(s : DeliveryStatus) : NotificationEvent
+  }
+  interface NotificationEventRepository {
+    + findByClientId(clientId, filter) : List<NotificationEvent>
+    + findByIdAndClientId(id, clientId) : Optional<NotificationEvent>
+    + save(event) : void
+  }
+  interface WebhookDeliveryPort {
+    + deliver(event, url) : DeliveryResult
+  }
+  interface SubscriptionValidationPort {
+    + isSubscribed(clientId, eventType) : boolean
+  }
+  NotificationEvent --> DeliveryStatus
+}
+
+package "application" {
+  class ListNotificationEventsUseCase {
+    + execute(clientId, filter) : List<NotificationEvent>
+  }
+  class GetNotificationEventUseCase {
+    + execute(id, clientId) : NotificationEvent
+  }
+  class ReplayNotificationEventUseCase {
+    + execute(id, clientId) : NotificationEvent
+  }
+  class DeliverNotificationUseCase {
+    + execute(event) : NotificationEvent
+  }
+  ListNotificationEventsUseCase --> NotificationEventRepository
+  GetNotificationEventUseCase --> NotificationEventRepository
+  ReplayNotificationEventUseCase --> NotificationEventRepository
+  ReplayNotificationEventUseCase --> SubscriptionValidationPort
+  ReplayNotificationEventUseCase --> DeliverNotificationUseCase
+  DeliverNotificationUseCase --> WebhookDeliveryPort
+  DeliverNotificationUseCase --> SubscriptionValidationPort
+}
+
+package "infrastructure" {
+  class NotificationEventController
+  class InMemoryNotificationEventRepository
+  class HttpWebhookDeliveryAdapter
+  class InMemorySubscriptionValidationAdapter
+  class JsonNotificationEventLoader
+  class GlobalExceptionHandler
+
+  InMemoryNotificationEventRepository ..|> NotificationEventRepository
+  HttpWebhookDeliveryAdapter ..|> WebhookDeliveryPort
+  InMemorySubscriptionValidationAdapter ..|> SubscriptionValidationPort
+  NotificationEventController --> ListNotificationEventsUseCase
+  NotificationEventController --> GetNotificationEventUseCase
+  NotificationEventController --> ReplayNotificationEventUseCase
+}
+
+@enduml
+\end{verbatim}
+
+\section{Flujo de Delivery (fragmento)}
+
+\begin{verbatim}
+@startuml flow_deliver
+start
+:DeliverNotificationUseCase.execute(event);
+:Obtener URL webhook desde WebhookProperties;
+:intento = 1, delayMs = 1000;
+
+repeat
+  :HTTPS POST al webhook del cliente;
+  if (respuesta 2xx?) then (si)
+    :status = COMPLETED;
+    :LOG delivery_completed;
+    stop
+  else (no)
+    :LOG delivery_attempt_failed;
+    if (intento < maxAttempts?) then (si)
+      :sleep(delayMs);
+      :delayMs = delayMs * 2;
+      :intento++;
+    else (no)
+      :status = FAILED;
+      :LOG delivery_failed;
+      stop
+    endif
+  endif
+repeat while (mas intentos?)
+stop
+@enduml
+\end{verbatim}
+
+\end{document}
